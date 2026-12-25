@@ -268,21 +268,37 @@ describe('App', () => {
 
       it('shows the code and sends neither street nor number', () => {
         const req = http.expectOne(ORDERS);
-        expect(req.request.body).toEqual({ items: cart, city: 'São Paulo', state: 'SP' });
+        expect(req.request.body).toEqual({
+          id: jasmine.any(String),
+          items: cart,
+          city: 'São Paulo',
+          state: 'SP',
+        });
         req.flush({ code: 'A1B2C3D4' });
         flushList([]);
         expect(app.toasts[0]).toEqual({ text: 'Pedido A1B2C3D4 salvo! Total: R$ 25,00', success: true });
       });
 
       it('puts the products back when the order is not saved', () => {
-        http.expectOne(ORDERS).flush(null, { status: 500, statusText: 'x' });
+        const lost = http.expectOne(ORDERS);
+        lost.error(new ProgressEvent('error'));
         for (const item of cart) {
           http.expectOne((r) => r.url === `${API}/AddItem` && r.body.name === item.name).flush({});
         }
-        flushList(cart.map((item, i) => ({ ...item, id: i + 3 })));
+        // The API may return them in another order
+        flushList([{ ...cart[1], id: 3 }, { ...cart[0], id: 4 }]);
         expect(app.toasts[0].success).toBeFalse();
         expect(app.items.length).toBe(2);
         expect(app.showAddressForm).toBeTrue();
+
+        // Trying again repeats the id, so the server can tell it is the same order
+        app.confirmPurchase();
+        for (const id of [3, 4]) http.expectOne(`${API}/DeleteItem?idItem=${id}`).flush({});
+        const retry = http.expectOne(ORDERS);
+        expect(retry.request.body).toEqual(lost.request.body);
+        retry.flush({ code: 'A1B2C3D4' });
+        flushList([]);
+        expect(app.toasts[0].success).toBeTrue();
       });
     });
 
