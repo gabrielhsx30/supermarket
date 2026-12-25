@@ -210,15 +210,44 @@ describe('App', () => {
       expect(app.showAddressForm).toBeFalse();
     });
 
-    it('does not report success when the cart could not be emptied', () => {
+    describe('when the cart is only partly emptied', () => {
+      beforeEach(() => {
+        Object.assign(app, { cep: '01001000', address: 'x', city: 'x', state: 'SP', number: '1' });
+        app.confirmPurchase();
+        http.expectOne(`${API}/DeleteItem?idItem=1`).flush({});
+        http.expectOne(`${API}/DeleteItem?idItem=2`).flush(null, { status: 500, statusText: 'x' });
+      });
+
+      it('restores the removed products and does not report success', () => {
+        const req = http.expectOne(`${API}/AddItem`);
+        expect(req.request.body).toEqual({ name: 'Arroz', amount: 10, quantity: 2 });
+        req.flush({});
+        flushList([
+          { id: 2, name: 'Feijão', amount: 5, quantity: 1 },
+          { id: 3, name: 'Arroz', amount: 10, quantity: 2 },
+        ]);
+        expect(app.toasts[0].success).toBeFalse();
+        expect(app.getTotalAmount()).toBe(25);
+        expect(app.showAddressForm).toBeTrue();
+      });
+
+      it('names the products that could not be restored', () => {
+        http.expectOne(`${API}/AddItem`).flush(null, { status: 500, statusText: 'x' });
+        flushList([{ id: 2, name: 'Feijão', amount: 5, quantity: 1 }]);
+        expect(app.toasts[0].text).toContain('Arroz');
+      });
+    });
+
+    it('keeps the cart as it is when nothing could be removed', () => {
       Object.assign(app, { cep: '01001000', address: 'x', city: 'x', state: 'SP', number: '1' });
       app.confirmPurchase();
-      http.expectOne(`${API}/DeleteItem?idItem=1`).flush({});
-      http.expectOne(`${API}/DeleteItem?idItem=2`).flush(null, { status: 500, statusText: 'x' });
-      flushList([{ id: 2, name: 'Feijão', amount: 5, quantity: 1 }]);
+      for (const id of [1, 2]) {
+        http.expectOne(`${API}/DeleteItem?idItem=${id}`).flush(null, { status: 500, statusText: 'x' });
+      }
+      http.expectNone(`${API}/AddItem`);
+      flushList(app.items);
+      expect(app.items.length).toBe(2);
       expect(app.toasts[0].success).toBeFalse();
-      expect(app.items.length).toBe(1);
-      expect(app.showAddressForm).toBeTrue();
     });
   });
 });

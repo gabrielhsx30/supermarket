@@ -9,7 +9,7 @@ import { Story } from './components/story';
 import { Bump } from './motion/bump';
 import { Reveal } from './motion/reveal';
 import { HttpClient } from '@angular/common/http';
-import { catchError, forkJoin, lastValueFrom, map, of } from 'rxjs';
+import { catchError, defaultIfEmpty, forkJoin, lastValueFrom, map, of } from 'rxjs';
 
 
 @Component({
@@ -177,8 +177,9 @@ export class App implements OnInit {
 
     // The cart lives in the API: clearing only the screen would bring the products back
     this.isLoading = true;
+    const cart = this.items;
     forkJoin(
-      this.items.map((item) =>
+      cart.map((item) =>
         this.supermarket.deleteItem(item.id!).pipe(
           map(() => true),
           catchError((err) => {
@@ -189,15 +190,38 @@ export class App implements OnInit {
       )
     ).subscribe((results) => {
       this.cancelEdit();
-      this.loadItems();
       if (results.includes(false)) {
-        this.notify('Não foi possível concluir a compra. Tente de novo.');
+        this.restoreItems(cart.filter((_, i) => results[i]));
         return;
       }
+      this.loadItems();
       this.resetForm();
       this.resetAddress();
       this.goTo('carrinho');
       this.notify(`Compra finalizada! Total: R$ ${total}`, true);
+    });
+  }
+
+  /** Puts back what a failed checkout already removed: the API has no atomic way to empty the cart. */
+  private restoreItems(removed: VmItem[]): void {
+    forkJoin(
+      removed.map(({ name, amount, quantity }) =>
+        this.supermarket.addItem({ name, amount, quantity }).pipe(
+          map(() => ''),
+          catchError((err) => {
+            console.error('Failed to restore item to cart', name, err);
+            return of(name);
+          })
+        )
+      )
+    ).pipe(defaultIfEmpty([])).subscribe((names) => {
+      const lost = names.filter(Boolean);
+      this.loadItems();
+      this.notify(
+        lost.length
+          ? `Não foi possível concluir a compra. Adicione de novo: ${lost.join(', ')}.`
+          : 'Não foi possível concluir a compra. Tente de novo.'
+      );
     });
   }
 
