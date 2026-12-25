@@ -1,0 +1,8 @@
+# Publishes the demo build, which needs no backend
+[build]
+  command = "npm run build:demo"
+  publish = "dist/demo/browser"
+
+[build.environment]
+  NODE_VERSION = "22"
+  NG_CLI_ANALYTICS = "false"
