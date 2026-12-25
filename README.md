@@ -72,7 +72,7 @@ Toda a persistência dos produtos é feita através de uma **API interna própri
 ### Segurança
 
 - **Cabeçalhos** (`netlify.toml`): a Content Security Policy só deixa rodar scripts do próprio site e só permite enviar dados ao site e ao ViaCEP. O site também não pode ser aberto dentro de outro (clickjacking).
-- **Pedidos** (`netlify/functions/orders.mts`): só aceita JSON vindo do próprio site, confere cada campo, recalcula o total, limita o tamanho e aceita no máximo 200 pedidos por dia, além de um limite por IP configurado no Netlify. Não existe rota para ler pedidos.
+- **Pedidos** (`netlify/functions/orders.mts`): só aceita JSON vindo do próprio site, confere cada campo, recalcula o total, limita o tamanho, reconhece uma tentativa repetida (não duplica o pedido) e aceita no máximo 200 pedidos por dia, além de um limite por IP configurado no Netlify. Não existe rota para ler pedidos.
 - **Dados pessoais**: só produtos, cidade e estado são salvos. O CEP é consultado no ViaCEP; rua, número e complemento não são enviados.
 - **Dependências**: o CI falha se um pacote de produção tiver falha grave conhecida, e o Dependabot propõe atualizações toda semana.
 - **Segredos**: o projeto não usa nenhum. Se um dia precisar, guarde no painel do Netlify e leia só dentro de uma função: tudo em `src/` é público no navegador.
