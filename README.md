@@ -1,5 +1,7 @@
 # 🛒 Supermarket
 
+**Demo ao vivo / Live demo:** https://gabrielhsx30.github.io/supermarket/
+
 > Aplicação de carrinho de compras (frontend) construída em **Angular 20**, que consome uma **API interna (backend próprio)** para CRUD de produtos e a **API pública ViaCEP** para autocompletar endereço de entrega.
 >
 > Shopping cart **frontend** application built with **Angular 20**, consuming a **custom internal API (backend)** for product CRUD and the **public ViaCEP API** for delivery address autocomplete.
