@@ -80,9 +80,11 @@ test('a retry, or two at once, never creates a second order', async () => {
   assert.deepEqual(await again.json(), { code: '3F2B8C1E' });
 
   const body = JSON.stringify({ ...order, id: randomUUID() });
-  const both = await Promise.all([send(body), send(body)]);
+  const both = await Promise.all([send(body), send(body), send(body)]);
   assert.ok(both.every((res) => res.ok));
   assert.equal((await getStore('orders').list()).blobs.length, 2);
+  // Repeated requests must not use up the day's slots
+  assert.equal((await getStore('order-slots').list()).blobs.length, 2);
 });
 
 test('simultaneous orders never go over the daily limit', async () => {

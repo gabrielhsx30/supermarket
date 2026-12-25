@@ -1,5 +1,5 @@
 import type { Config } from '@netlify/functions';
-import { getStore } from '@netlify/blobs';
+import { getStore, type Store } from '@netlify/blobs';
 
 import { parseOrder } from '../lib/order.mts';
 
@@ -16,15 +16,14 @@ function reply(status: number, body: object): Response {
 }
 
 /** Takes one of the day's numbered slots. Each can be created only once, even by simultaneous orders. */
-async function reserveSlot(day: string, id: string): Promise<boolean> {
-  const slots = getStore('order-slots');
+async function reserveSlot(slots: Store, day: string, id: string): Promise<string | null> {
   const { blobs } = await slots.list({ prefix: `${day}/` });
   const taken = new Set(blobs.map(({ key }) => key));
   for (let n = 0; n < MAX_PER_DAY; n++) {
     const key = `${day}/${n}`;
-    if (!taken.has(key) && (await slots.set(key, id, { onlyIfNew: true })).modified) return true;
+    if (!taken.has(key) && (await slots.set(key, id, { onlyIfNew: true })).modified) return key;
   }
-  return false;
+  return null;
 }
 
 /** Saves an order. There is no way to read orders from outside: see them in the Netlify panel. */
@@ -58,8 +57,12 @@ export default async (req: Request): Promise<Response> => {
     if (await orders.getMetadata(id)) return reply(200, saved);
 
     const createdAt = new Date().toISOString();
-    if (!(await reserveSlot(createdAt.slice(0, 10), id))) return reply(429, { error: 'daily_limit' });
-    await orders.setJSON(id, { ...order, createdAt }, { onlyIfNew: true });
+    const slots = getStore('order-slots');
+    const slot = await reserveSlot(slots, createdAt.slice(0, 10), id);
+    if (!slot) return reply(429, { error: 'daily_limit' });
+    const { modified } = await orders.setJSON(id, { ...order, createdAt }, { onlyIfNew: true });
+    // The same order arrived twice at once and the other one saved it: give this slot back
+    if (!modified) await slots.delete(slot);
   } catch (err) {
     console.error('Failed to save order', err);
     return reply(500, { error: 'not_saved' });
