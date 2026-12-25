@@ -5,7 +5,7 @@ import { Supermarket } from './services/supermarket';
 import { VmItem } from './models/vm-item.model';
 import { VmResult } from './models/vm-result.model';
 import { HttpClient } from '@angular/common/http';
-import { lastValueFrom } from 'rxjs';
+import { catchError, forkJoin, lastValueFrom, map, of } from 'rxjs';
 
 
 @Component({
@@ -21,8 +21,8 @@ export class App implements OnInit {
   priceString = '';
   quantity: number | null = 1;
   items: VmItem[] = [];
-  editingItemId: number | null = null;
-  isEditingForm = false;
+  /** Copy of the row being edited, so the list only changes after saving. */
+  draft: VmItem | null = null;
   isLoading = false;
 
   // Address form
@@ -34,6 +34,9 @@ export class App implements OnInit {
   state = '';
   number = '';
   complement = '';
+  addressFound = false;
+  streetMissing = false;
+  neighborhoodMissing = false;
 
   constructor(private supermarket: Supermarket,
     private http: HttpClient
@@ -49,22 +52,21 @@ export class App implements OnInit {
   }
 
   private parsePriceFromString(raw: string): number | null {
-    const s0 = (raw ?? '').trim();
-    if (!s0) return null;
-    let s = s0.replace(/[^\d.,]/g, '');
-    const hasComma = s.includes(',');
-    const hasDot = s.includes('.');
-    if (hasComma && hasDot) {
-      s = s.replace(/\./g, '').replace(/,/g, '.');
-    } else if (hasComma) {
-      s = s.replace(/,/g, '.');
+    let s = (raw ?? '').replace(/R\$|\s/g, '');
+    // "1.234" and "1.234.567" use the dot as the pt-BR thousands separator
+    if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
+      s = s.replace(/\./g, '');
+    } else if (s.includes(',') && s.includes('.')) {
+      // With both separators, the last one marks the decimals
+      const thousands = s.lastIndexOf(',') > s.lastIndexOf('.') ? '.' : ',';
+      s = s.split(thousands).join('');
     }
-    const n = Number.parseFloat(s);
-    return Number.isFinite(n) ? n : null;
+    s = s.replace(',', '.');
+    return /^(\d+\.?\d*|\.\d+)$/.test(s) ? Number.parseFloat(s) : null;
   }
 
-  private formatPriceStringFromNumber(n: number): string {
-    return n.toLocaleString('pt-BR', {
+  formatMoney(n: number): string {
+    return (n ?? 0).toLocaleString('pt-BR', {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -73,94 +75,85 @@ export class App implements OnInit {
   /** ---------- LOAD ITEMS ---------- */
   loadItems(): void {
     this.isLoading = true;
-    const sub = this.supermarket.getItems().subscribe({
+    this.supermarket.getItems().subscribe({
       next: (res: VmResult) => {
         this.items = (res?.data ?? []) as VmItem[];
+        if (this.items.length === 0) this.showAddressForm = false;
+        this.isLoading = false;
       },
-      error: (err) =>
-        this.friendlyErrorMessage(
-          'Failed to load items. Please try again later.',
-          err
-        ),
+      error: (err) => this.fail('Failed to load items. Please try again later.', err),
     });
-    sub.add(() => (this.isLoading = false));
   }
 
   /** ---------- ADD PRODUCT ---------- */
   addProduct(): void {
-    if (this.isLoading || this.isEditingForm) return;
+    if (this.isLoading) return;
     this.price = this.parsePriceFromString(this.priceString);
-    const payload = this.buildPayload();
+    const payload = this.buildPayload(this.name, this.price, this.quantity);
     if (!payload) return;
 
     this.isLoading = true;
-    const sub = this.supermarket.addItem(payload).subscribe({
-      next: () => this.onSaveSuccess(),
-      error: (err) =>
-        this.friendlyErrorMessage(
-          'Failed to add the product. Please try again.',
-          err
-        ),
+    this.supermarket.addItem(payload).subscribe({
+      next: () => {
+        this.resetForm();
+        this.loadItems();
+      },
+      error: (err) => this.fail('Failed to add the product. Please try again.', err),
     });
-    sub.add(() => (this.isLoading = false));
   }
 
   /** ---------- EDIT PRODUCT ---------- */
   editProduct(item: VmItem): void {
-    this.editingItemId = item.id ?? null;
-    this.isEditingForm = true;
-    this.name = item.name ?? '';
-    this.price = item.amount ?? null;
-    this.quantity = item.quantity ?? null;
-    this.priceString = item.amount != null ? this.formatPriceStringFromNumber(item.amount) : '';
+    this.draft = { ...item };
+  }
+
+  cancelEdit(): void {
+    this.draft = null;
   }
 
   saveEdit(item: VmItem): void {
-    if (this.isLoading || !this.isEditingForm || !item.id) return;
-    const payload = this.buildPayload();
+    if (this.isLoading || !this.draft || !item.id) return;
+    const { name, amount, quantity } = this.draft;
+    const payload = this.buildPayload(name, amount, quantity, item.id);
     if (!payload) return;
 
     this.isLoading = true;
-    const sub = this.supermarket.updateItem({ id: item.id, ...payload }).subscribe({
+    this.supermarket.updateItem({ id: item.id, ...payload }).subscribe({
       next: () => {
-        this.onSaveSuccess();
-        this.editingItemId = null;
-        this.isEditingForm = false;
+        this.cancelEdit();
+        this.loadItems();
       },
-      error: (err) => this.friendlyErrorMessage('Failed to save changes.', err),
+      error: (err) => this.fail('Failed to save changes.', err),
     });
-    sub.add(() => (this.isLoading = false));
   }
 
   /** ---------- DELETE PRODUCT ---------- */
   deleteProduct(id: number): void {
     if (this.isLoading) return;
-    this.isLoading = true;
 
-    const sub = this.supermarket.deleteItem(id).subscribe({
+    this.isLoading = true;
+    this.supermarket.deleteItem(id).subscribe({
       next: () => {
-        if (this.editingItemId === id) this.resetForm();
+        if (this.draft?.id === id) this.cancelEdit();
         this.loadItems();
       },
-      error: (err) =>
-        this.friendlyErrorMessage('Failed to delete the product. Please try again.', err),
+      error: (err) => this.fail('Failed to delete the product. Please try again.', err),
     });
-    sub.add(() => (this.isLoading = false));
   }
 
-
+  /** ---------- CHECKOUT ---------- */
   finishPurchase(): void {
     if (this.items.length === 0) {
       alert('There are no products to finish the purchase.');
       return;
     }
 
-
     this.showAddressForm = true;
   }
 
-
   confirmPurchase(): void {
+    if (this.isLoading || this.items.length === 0) return;
+
     // Validate if required fields are filled
     if (!this.cep || !this.address || !this.city || !this.state) {
       alert('Please enter a valid ZIP code (CEP) and wait for the address to load.');
@@ -177,32 +170,57 @@ export class App implements OnInit {
       return;
     }
   
-    const total = this.getTotalAmount();
-    alert(`Purchase completed successfully!\nTotal: R$ ${total.toFixed(2)}\nThank you for your order.`);
-  
-    // Reset everything
-    this.items = [];
-    this.resetForm();
+    const total = this.formatMoney(this.getTotalAmount());
+
+    // The cart lives in the API: clearing only the screen would bring the products back
+    this.isLoading = true;
+    forkJoin(
+      this.items.map((item) =>
+        this.supermarket.deleteItem(item.id!).pipe(
+          map(() => true),
+          catchError((err) => {
+            console.error('Failed to remove item from cart', item.id, err);
+            return of(false);
+          })
+        )
+      )
+    ).subscribe((results) => {
+      this.cancelEdit();
+      this.loadItems();
+      if (results.includes(false)) {
+        alert('Failed to complete the purchase. Please try again.');
+        return;
+      }
+      this.resetForm();
+      this.resetAddress();
+      alert(`Purchase completed successfully!\nTotal: R$ ${total}\nThank you for your order.`);
+    });
+  }
+
+  private resetAddress(): void {
     this.showAddressForm = false;
     this.cep = '';
+    this.number = '';
+    this.complement = '';
+    this.clearFetchedAddress();
+  }
+
+  clearFetchedAddress(): void {
     this.address = '';
     this.neighborhood = '';
     this.city = '';
     this.state = '';
-    this.number = '';
-    this.complement = '';
+    this.addressFound = false;
+    this.streetMissing = false;
+    this.neighborhoodMissing = false;
   }
-  
-
 
   /** ---------- FORM HELPERS ---------- */
   resetForm(): void {
-    this.editingItemId = null;
-    this.isEditingForm = false;
     this.name = '';
     this.price = null;
     this.priceString = '';
-    this.quantity = null;
+    this.quantity = 1;
   }
 
   trackById(index: number, item: VmItem): number {
@@ -217,10 +235,6 @@ export class App implements OnInit {
     return this.items.reduce((sum, p) => sum + this.getSubtotal(p), 0);
   }
 
-  private isEditing(): boolean {
-    return !!this.editingItemId && this.editingItemId > 0;
-  }
-
   private validateForm(name: string, price: number | null, qty: number | null): string[] {
     const errors: string[] = [];
     if (!name) errors.push('Please provide a product name.');
@@ -233,10 +247,13 @@ export class App implements OnInit {
     return errors;
   }
 
-  private buildPayload(): VmItem | null {
-    const nameOriginal = (this.name ?? '').trim();
-    const price = this.price;
-    const qty = this.quantity;
+  private buildPayload(
+    name: string,
+    price: number | null,
+    qty: number | null,
+    ignoreId?: number
+  ): VmItem | null {
+    const nameOriginal = (name ?? '').trim();
 
     const errors = this.validateForm(nameOriginal, price, qty);
     if (errors.length) {
@@ -249,7 +266,7 @@ export class App implements OnInit {
     const currentName = normalize(nameOriginal);
 
     const isDuplicate = this.items.some(
-      (item) => normalize(item.name ?? '') === currentName && (!this.isEditing() || item.id !== this.editingItemId)
+      (item) => normalize(item.name ?? '') === currentName && (ignoreId === undefined || item.id !== ignoreId)
     );
 
     if (isDuplicate) {
@@ -266,54 +283,49 @@ export class App implements OnInit {
     };
   }
 
-  private onSaveSuccess(): void {
-    this.resetForm();
-    this.loadItems();
-  }
-
-  private friendlyErrorMessage(message: string, err?: unknown): void {
+  private fail(message: string, err?: unknown): void {
+    this.isLoading = false;
     console.error(message, err);
     alert(message);
   }
 
   /** ---------- FETCH ADDRESS BY CEP ---------- */
-async fetchAddressByCep(): Promise<void> {
-  const cepClean = this.cep.replace(/\D/g, ''); // Remove non-digit characters
+  async fetchAddressByCep(): Promise<void> {
+    const cepClean = this.cep.replace(/\D/g, ''); // Remove non-digit characters
+    if (!cepClean || this.addressFound) return;
 
-  if (cepClean.length !== 8) {
-    alert('Please enter a valid 8-digit ZIP code.');
-    this.address = '';
-    this.neighborhood = '';
-    this.city = '';
-    this.state = '';
-    return;
-  }
-
-  try {
-    const data: any = await lastValueFrom(
-      this.http.get(`https://viacep.com.br/ws/${cepClean}/json/`)
-    );
-
-    console.log('ViaCEP response:', data); // Debugging
-
-    if (data?.erro) {
-      alert('Invalid ZIP code. Please check and try again.');
-      this.address = '';
-      this.neighborhood = '';
-      this.city = '';
-      this.state = '';
+    if (cepClean.length !== 8) {
+      alert('Please enter a valid 8-digit ZIP code.');
       return;
     }
 
-    // Auto-fill address fields
-    this.address = data.logradouro || '';
-    this.neighborhood = data.bairro || '';
-    this.city = data.localidade || '';
-    this.state = data.uf || '';
-  } catch (error) {
-    console.error('Error fetching address:', error);
-    alert('Error fetching address. Please try again.');
-  }
-}
+    // The user may type another CEP while this request is in flight
+    const isStale = () => this.cep.replace(/\D/g, '') !== cepClean;
 
+    try {
+      const data: any = await lastValueFrom(
+        this.http.get(`https://viacep.com.br/ws/${cepClean}/json/`)
+      );
+      if (isStale()) return;
+
+      if (data?.erro) {
+        alert('Invalid ZIP code. Please check and try again.');
+        return;
+      }
+
+      // Auto-fill address fields
+      this.address = data.logradouro || '';
+      this.neighborhood = data.bairro || '';
+      this.city = data.localidade || '';
+      this.state = data.uf || '';
+      this.addressFound = true;
+      // City-wide CEPs have no street or neighborhood: let the user type them
+      this.streetMissing = !this.address;
+      this.neighborhoodMissing = !this.neighborhood;
+    } catch (error) {
+      if (isStale()) return;
+      console.error('Error fetching address:', error);
+      alert('Error fetching address. Please try again.');
+    }
+  }
 }

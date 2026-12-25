@@ -25,7 +25,7 @@
 
     <div class="col-md-2">
       <button type="submit" class="btn btn-success w-100"
-        [disabled]="!name || price === null || price <= 0 || quantity === null || quantity <= 0">
+        [disabled]="isLoading || !name || price === null || price <= 0 || quantity === null || quantity <= 0">
         <i class="fa-solid fa-plus"></i> Add
       </button>
     </div>
@@ -49,32 +49,40 @@
     <tbody>
       <tr *ngFor="let item of items; trackBy: trackById">
         <td>
-          <input *ngIf="editingItemId === item.id" [(ngModel)]="item.name" class="form-control form-control-sm" />
-          <span *ngIf="editingItemId !== item.id">{{ item.name }}</span>
+          <input *ngIf="draft?.id === item.id" [(ngModel)]="draft!.name" class="form-control form-control-sm" />
+          <span *ngIf="draft?.id !== item.id">{{ item.name }}</span>
         </td>
 
         <td>
-          <input *ngIf="editingItemId === item.id" [(ngModel)]="item.amount" type="number" step="0.01" min="0"
+          <input *ngIf="draft?.id === item.id" [(ngModel)]="draft!.amount" type="number" step="0.01" min="0"
             class="form-control form-control-sm" />
-          <span *ngIf="editingItemId !== item.id">{{ item.amount | number:'1.2-2' }}</span>
+          <span *ngIf="draft?.id !== item.id">{{ formatMoney(item.amount) }}</span>
         </td>
 
         <td>
-          <input *ngIf="editingItemId === item.id" [(ngModel)]="item.quantity" type="number" min="1"
+          <input *ngIf="draft?.id === item.id" [(ngModel)]="draft!.quantity" type="number" min="1"
             class="form-control form-control-sm" />
-          <span *ngIf="editingItemId !== item.id">{{ item.quantity }}</span>
+          <span *ngIf="draft?.id !== item.id">{{ item.quantity }}</span>
         </td>
 
         <td>
-          <button *ngIf="editingItemId !== item.id" class="btn btn-sm btn-warning me-2" (click)="editProduct(item)">
+          <button *ngIf="draft?.id !== item.id" class="btn btn-sm btn-warning me-2" aria-label="Edit"
+            (click)="editProduct(item)">
             <i class="fa-solid fa-pen fa-sm"></i>
           </button>
 
-          <button *ngIf="editingItemId === item.id" class="btn btn-sm btn-success me-2" (click)="saveEdit(item)">
+          <button *ngIf="draft?.id === item.id" class="btn btn-sm btn-success me-2" aria-label="Save"
+            [disabled]="isLoading" (click)="saveEdit(item)">
             <i class="fa fa-save"></i>
           </button>
 
-          <button class="btn btn-sm btn-danger" (click)="deleteProduct(item.id!)">
+          <button *ngIf="draft?.id === item.id" class="btn btn-sm btn-secondary me-2" aria-label="Cancel editing"
+            (click)="cancelEdit()">
+            <i class="fa fa-xmark"></i>
+          </button>
+
+          <button class="btn btn-sm btn-danger" aria-label="Delete" [disabled]="isLoading"
+            (click)="deleteProduct(item.id!)">
             <i class="fa-solid fa-trash"></i>
           </button>
         </td>
@@ -82,7 +90,7 @@
 
       <tr class="table-secondary">
         <td colspan="2"><strong>TOTAL</strong></td>
-        <td><strong>R$ {{ getTotalAmount().toFixed(2) }}</strong></td>
+        <td><strong>R$ {{ formatMoney(getTotalAmount()) }}</strong></td>
         <td></td>
       </tr>
     </tbody>
@@ -105,17 +113,19 @@
       <div class="col-md-3">
         <label for="cep" class="form-label">ZIP Code (CEP)</label>
         <input id="cep" type="text" class="form-control" maxlength="9" placeholder="00000-000" [(ngModel)]="cep"
-          name="cep" required (blur)="fetchAddressByCep()" />
+          name="cep" required (input)="clearFetchedAddress()" (blur)="fetchAddressByCep()" />
       </div>
 
       <div class="col-md-9">
         <label class="form-label">Street</label>
-        <input type="text" class="form-control" [(ngModel)]="address" name="address" readonly />
+        <input type="text" class="form-control" [(ngModel)]="address" name="address"
+          [readonly]="!streetMissing" />
       </div>
 
       <div class="col-md-4">
         <label class="form-label">Neighborhood</label>
-        <input type="text" class="form-control" [(ngModel)]="neighborhood" name="neighborhood" readonly />
+        <input type="text" class="form-control" [(ngModel)]="neighborhood" name="neighborhood"
+          [readonly]="!neighborhoodMissing" />
       </div>
 
       <div class="col-md-4">
@@ -146,7 +156,7 @@
         <i class="fa fa-arrow-left"></i> Back
       </button>
 
-      <button type="submit" class="btn btn-success" [disabled]="!addressForm.form.valid">
+      <button type="submit" class="btn btn-success" [disabled]="isLoading || !addressForm.form.valid">
         <i class="fa fa-check"></i> Confirm Purchase
       </button>
     </div>

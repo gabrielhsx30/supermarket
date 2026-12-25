@@ -53,6 +53,11 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "demo": {
+              "browser": "src/demo/main.ts",
+              "outputPath": "dist/demo",
+              "baseHref": "./"
             }
           },
           "defaultConfiguration": "production"
@@ -65,6 +70,9 @@
             },
             "development": {
               "buildTarget": "supermarket:build:development"
+            },
+            "demo": {
+              "buildTarget": "supermarket:build:development,demo"
             }
           },
           "defaultConfiguration": "development"

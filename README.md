@@ -188,7 +188,9 @@ Executa os testes unitários com Karma + Jasmine.
 | Script | Descrição |
 |---|---|
 | `npm start` | Sobe o servidor de desenvolvimento (`ng serve`) |
+| `npm run start:demo` | Sobe a aplicação com API simulada em memória (sem backend) |
 | `npm run build` | Gera o build de produção |
+| `npm run build:demo` | Gera o build de demonstração em `dist/demo` |
 | `npm run watch` | Build em modo watch (configuração de desenvolvimento) |
 | `npm test` | Executa os testes unitários |
 
@@ -197,8 +199,7 @@ Executa os testes unitários com Karma + Jasmine.
 - URL da API está fixa no código (`supermarket.ts`); recomenda-se migrar para `environment.ts`.
 - `VmResult.data` é tipado como `object` genérico — poderia ser tipado como `VmItem[]` para maior segurança de tipos.
 - Não há tratamento de autenticação/autorização na comunicação com a API interna.
-- A finalização de compra (`confirmPurchase`) apenas simula o pedido (via `alert`) e não envia os dados de checkout para nenhum backend.
-- Não há testes de componente (`app.ts`/`app.html`) além do teste padrão do serviço.
+- A finalização de compra (`confirmPurchase`) apenas simula o pedido (via `alert`): remove os itens do carrinho na API (`DeleteItem`), mas não envia os dados de checkout para nenhum backend.
 
 ---
 
@@ -384,7 +385,9 @@ Runs unit tests with Karma + Jasmine.
 | Script | Description |
 |---|---|
 | `npm start` | Starts the dev server (`ng serve`) |
+| `npm run start:demo` | Starts the app with an in-memory fake API (no backend needed) |
 | `npm run build` | Generates the production build |
+| `npm run build:demo` | Generates the demo build in `dist/demo` |
 | `npm run watch` | Watch-mode build (development configuration) |
 | `npm test` | Runs unit tests |
 
@@ -393,8 +396,7 @@ Runs unit tests with Karma + Jasmine.
 - The API URL is hardcoded in `supermarket.ts`; migrating it to `environment.ts` is recommended.
 - `VmResult.data` is typed as a generic `object` — it could be typed as `VmItem[]` for better type safety.
 - There is no authentication/authorization handling in the internal API communication.
-- Checkout completion (`confirmPurchase`) only simulates the order (via `alert`) and does not send checkout data to any backend.
-- There are no component tests (`app.ts`/`app.html`) beyond the default service test.
+- Checkout completion (`confirmPurchase`) only simulates the order (via `alert`): it removes the cart items from the API (`DeleteItem`) but does not send checkout data to any backend.
 
 ---
 
