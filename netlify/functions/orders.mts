@@ -5,6 +5,8 @@ import { randomUUID } from 'node:crypto';
 import { parseOrder } from '../lib/order.mts';
 
 const MAX_BYTES = 20_000;
+/** Stops a flood from filling the storage, whatever address it comes from. */
+const MAX_PER_DAY = 200;
 
 function reply(status: number, body: object): Response {
   return Response.json(body, {
@@ -35,8 +37,13 @@ export default async (req: Request): Promise<Response> => {
   if (!order) return reply(400, { error: 'invalid_order' });
 
   const id = randomUUID();
+  const createdAt = new Date().toISOString();
+  const day = createdAt.slice(0, 10);
   try {
-    await getStore('orders').setJSON(id, { ...order, createdAt: new Date().toISOString() });
+    const store = getStore('orders');
+    const { blobs } = await store.list({ prefix: `${day}/` });
+    if (blobs.length >= MAX_PER_DAY) return reply(429, { error: 'daily_limit' });
+    await store.setJSON(`${day}/${id}`, { ...order, createdAt });
   } catch (err) {
     console.error('Failed to save order', err);
     return reply(500, { error: 'not_saved' });
