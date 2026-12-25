@@ -42,7 +42,7 @@ img {
   inset: auto var(--gutter) 6vh;
   display: grid;
   color: #fff;
-  font: 400 clamp(2.8rem, 8vw, 7rem) / 1 var(--display);
+  font: 400 clamp(2.8rem, 7vw, 7rem) / 1 var(--display);
 }
 
 .words p {

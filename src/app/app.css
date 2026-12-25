@@ -247,7 +247,7 @@ footer h2 {
 .toast {
   position: fixed;
   z-index: 10;
-  top: 1rem;
+  bottom: 1.5rem;
   left: 50%;
   width: max-content;
   max-width: calc(100vw - 2rem);
@@ -284,7 +284,7 @@ footer h2 {
   0%,
   100% {
     opacity: 0;
-    transform: translateY(-120%);
+    transform: translateY(120%);
   }
   5%,
   95% {
@@ -304,6 +304,11 @@ footer h2 {
     grid-template-columns: 1fr auto;
     align-items: center;
     padding: 0.8rem 1rem;
+  }
+
+  /* Clears the summary bar, which sticks to the bottom on small screens */
+  .toast {
+    bottom: 7rem;
   }
 
   .summary .total {

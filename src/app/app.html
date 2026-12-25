@@ -108,9 +108,11 @@
     <aside class="summary" aria-label="Resumo da compra">
       <p>{{ items.length }} {{ items.length === 1 ? 'produto' : 'produtos' }}</p>
       <p class="total" [appBump]="getTotalAmount()">R$ {{ formatMoney(getTotalAmount()) }}</p>
-      <button type="button" class="btn btn-yellow" [disabled]="items.length === 0" (click)="finishPurchase()">
-        Finalizar compra
-      </button>
+      @if (!showAddressForm) {
+        <button type="button" class="btn btn-yellow" [disabled]="items.length === 0" (click)="finishPurchase()">
+          Finalizar compra
+        </button>
+      }
     </aside>
   </section>
 

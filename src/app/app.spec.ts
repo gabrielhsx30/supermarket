@@ -159,6 +159,14 @@ describe('App', () => {
       await render();
     }
 
+    it('leaves a single way to confirm while the address is open', async () => {
+      expect(el().querySelector('.summary button')).toBeNull();
+      app.showAddressForm = false;
+      fixture.changeDetectorRef.markForCheck();
+      await render();
+      expect(el().querySelector('.summary button')).not.toBeNull();
+    });
+
     it('does not alert when leaving an empty CEP', async () => {
       await app.fetchAddressByCep();
       expect(app.toasts).toEqual([]);

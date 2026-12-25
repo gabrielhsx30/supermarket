@@ -15,8 +15,8 @@ import { ScrollProgress } from '../motion/scroll-progress';
             alt="A mesma mesa com a feijoada pronta, servida com arroz, couve e laranja" />
         </div>
         <div class="words">
-          <p class="before-text">Entra na lista.</p>
-          <p class="after-text">Sai no prato.</p>
+          <p class="before-text">Entra<br />na lista.</p>
+          <p class="after-text">Sai<br />no prato.</p>
         </div>
       </div>
     </section>
