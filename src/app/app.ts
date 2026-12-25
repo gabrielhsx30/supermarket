@@ -1,5 +1,6 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Orders } from './services/orders';
 import { Supermarket } from './services/supermarket';
 import { VmItem } from './models/vm-item.model';
 import { VmResult } from './models/vm-result.model';
@@ -25,6 +26,7 @@ import { catchError, defaultIfEmpty, forkJoin, lastValueFrom, map, of } from 'rx
 })
 export class App implements OnInit {
   private readonly motion = inject(Motion);
+  readonly orders = inject(Orders);
 
   name = '';
   price: number | null = 0;
@@ -200,11 +202,20 @@ export class App implements OnInit {
         this.restoreItems(cart.filter((_, i) => results[i]));
         return;
       }
-      this.loadItems();
-      this.resetForm();
-      this.resetAddress();
-      this.goTo('carrinho');
-      this.notify(`Compra finalizada! Total: R$ ${total}`, true);
+      this.orders.save(cart, this.city, this.state).subscribe({
+        next: (code) => {
+          this.loadItems();
+          this.resetForm();
+          this.resetAddress();
+          this.goTo('carrinho');
+          const done = code ? `Pedido ${code} salvo!` : 'Compra finalizada!';
+          this.notify(`${done} Total: R$ ${total}`, true);
+        },
+        error: (err) => {
+          console.error('Failed to save order', err);
+          this.restoreItems(cart);
+        },
+      });
     });
   }
 
