@@ -74,10 +74,7 @@ img {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  img,
-  .words p {
-    scale: none;
-    translate: none;
-  }
+:host-context(.calm) :is(img, .words p) {
+  scale: none;
+  translate: none;
 }

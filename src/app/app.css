@@ -215,7 +215,7 @@ h3 {
 
 .summary {
   position: sticky;
-  top: 1.5rem;
+  top: calc(var(--nav) + 1.5rem);
   display: grid;
   padding: 1.5rem;
   border-radius: 6px;
@@ -232,16 +232,6 @@ h3 {
   color: var(--yellow);
   font: 400 2.6rem / 1.1 var(--display);
   transform-origin: 0 50%;
-}
-
-footer {
-  position: relative;
-  padding: clamp(4rem, 10vw, 8rem) var(--gutter);
-  background: var(--red);
-}
-
-footer h2 {
-  color: #fff;
 }
 
 .toast {
@@ -338,8 +328,6 @@ footer h2 {
 }
 
 /* The toast needs its full duration: it is what closes the message. */
-@media (prefers-reduced-motion: reduce) {
-  .toast {
-    animation-duration: 6s;
-  }
+:host-context(.calm) .toast {
+  animation-duration: 6s !important;
 }

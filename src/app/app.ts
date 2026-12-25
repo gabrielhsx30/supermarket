@@ -1,12 +1,16 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Supermarket } from './services/supermarket';
 import { VmItem } from './models/vm-item.model';
 import { VmResult } from './models/vm-result.model';
+import { Contact } from './components/contact';
 import { Hero } from './components/hero';
 import { Marquee } from './components/marquee';
+import { Nav } from './components/nav';
+import { Project } from './components/project';
 import { Story } from './components/story';
 import { Bump } from './motion/bump';
+import { Motion } from './motion/motion';
 import { Reveal } from './motion/reveal';
 import { HttpClient } from '@angular/common/http';
 import { catchError, defaultIfEmpty, forkJoin, lastValueFrom, map, of } from 'rxjs';
@@ -15,11 +19,13 @@ import { catchError, defaultIfEmpty, forkJoin, lastValueFrom, map, of } from 'rx
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [FormsModule, Hero, Marquee, Story, Reveal, Bump],
+  imports: [FormsModule, Nav, Hero, Marquee, Story, Project, Contact, Reveal, Bump],
   templateUrl: './app.html',
   styleUrls: ['./app.css']
 })
 export class App implements OnInit {
+  private readonly motion = inject(Motion);
+
   name = '';
   price: number | null = 0;
   priceString = '';
@@ -245,8 +251,13 @@ export class App implements OnInit {
 
   /** ---------- PAGE ---------- */
   goTo(id: string): void {
-    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.getElementById(id)?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
+    const behavior = this.motion.on() ? 'smooth' : 'auto';
+    if (id === 'topo') {
+      // The hero is sticky, so it always counts as in view
+      scrollTo({ top: 0, behavior });
+      return;
+    }
+    document.getElementById(id)?.scrollIntoView({ behavior });
   }
 
   /** Starts a new entry with a product picked from the marquee. */

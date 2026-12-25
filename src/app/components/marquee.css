@@ -62,16 +62,16 @@ button:focus-visible {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :host {
-    overflow-x: auto;
-  }
+:host-context(.calm) {
+  overflow-x: auto;
+  scrollbar-color: var(--yellow) var(--blue);
+  scrollbar-width: thin;
+}
 
-  .track {
-    animation: none;
-  }
+:host-context(.calm) .track {
+  animation: none;
+}
 
-  ul[aria-hidden] {
-    display: none;
-  }
+:host-context(.calm) ul[aria-hidden] {
+  display: none;
 }

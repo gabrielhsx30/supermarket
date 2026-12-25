@@ -9,7 +9,6 @@ import { ScrollProgress } from '../motion/scroll-progress';
       <div class="photo"><img src="img/hero.webp" alt="" fetchpriority="high" /></div>
 
       <div class="copy">
-        <p class="brand"><i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Supermarket</p>
         <h1 aria-label="A feira da semana cabe aqui.">
           @for (line of lines; track line) {
             <span class="line" aria-hidden="true"><span [style.--i]="$index">{{ line }}</span></span>

@@ -64,7 +64,8 @@ Toda a persistência dos produtos é feita através de uma **API interna própri
 - ✅ Fluxo de finalização de compra com formulário de endereço
 - ✅ Busca automática de endereço por CEP (integração com ViaCEP)
 - ✅ Mensagens de erro amigáveis em caso de falha na API
-- ✅ Interface animada (hero, parallax, revelação ao rolar, faixa contínua, seções fixas e transição de imagem), com suporte a `prefers-reduced-motion`
+- ✅ Interface animada (hero, parallax, revelação ao rolar, faixa contínua, seções fixas e transição de imagem), que segue o `prefers-reduced-motion` do sistema e tem um botão para ligar ou pausar
+- ✅ Seção sobre o projeto, com os problemas resolvidos e as tecnologias
 
 ### Estrutura do projeto
 
