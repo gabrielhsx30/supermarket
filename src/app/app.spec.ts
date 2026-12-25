@@ -34,6 +34,7 @@ describe('App', () => {
       imports: [App],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
+    localStorage.removeItem('supermarket.animations');
     spyOn(console, 'error');
     fixture = TestBed.createComponent(App);
     app = fixture.componentInstance;
@@ -132,6 +133,19 @@ describe('App', () => {
     await render();
     expect(el().querySelector<HTMLInputElement>('.add input')!.value).toBe('Arroz');
     expect(document.activeElement?.id).toBe('price');
+  });
+
+  it('lets the visitor turn the animations off and back on, and remembers it', async () => {
+    const root = document.documentElement;
+    const button = el().querySelector<HTMLButtonElement>('.motion')!;
+    const calm = root.classList.contains('calm');
+    button.click();
+    await render();
+    expect(root.classList.contains('calm')).toBe(!calm);
+    expect(localStorage.getItem('supermarket.animations')).toBe(calm ? 'on' : 'off');
+    button.click();
+    await render();
+    expect(root.classList.contains('calm')).toBe(calm);
   });
 
   it('closes the checkout when the last product is deleted', () => {

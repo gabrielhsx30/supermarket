@@ -1,0 +1,79 @@
+/* Same yellow as the hero, so the bar only shows once the page scrolls. */
+nav {
+  position: fixed;
+  z-index: 9;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.25rem, 1.5vw, 1.25rem);
+  height: var(--nav);
+  padding-inline: var(--gutter);
+  background: var(--yellow);
+}
+
+a,
+button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+  min-height: 44px;
+  padding-inline: 0.5rem;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--red);
+}
+
+.brand {
+  margin-right: auto;
+  padding-left: 0;
+  font-weight: 700;
+}
+
+.motion {
+  padding-inline: 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, scale 0.15s;
+}
+
+.motion.off {
+  background: var(--red);
+  color: #fff;
+}
+
+.motion:hover {
+  background: var(--ink);
+  color: #fff;
+}
+
+.motion:active {
+  scale: 0.95;
+}
+
+@media (max-width: 760px) {
+  nav {
+    font-size: 0.9375rem;
+  }
+
+  .motion span {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  /* The hero right below already names the store */
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+
+  .brand i {
+    font-size: 1.25rem;
+  }
+}

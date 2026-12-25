@@ -1,3 +1,5 @@
+<app-nav (go)="goTo($event)" />
+
 <app-hero [total]="formatMoney(getTotalAmount())" (start)="goTo('carrinho')" />
 
 <main>
@@ -118,10 +120,9 @@
 
   <app-story />
 
-  <footer>
-    <h2 appReveal>Faltou alguma coisa?</h2>
-    <button type="button" class="btn btn-yellow" appReveal (click)="goTo('carrinho')">Voltar ao carrinho</button>
-  </footer>
+  <app-project />
+
+  <app-contact />
 </main>
 
 <div role="status">

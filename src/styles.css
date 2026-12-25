@@ -10,6 +10,7 @@
   --paper: #fff;
   --line: #c9cde0;
   --display: 'Lilita One', Impact, sans-serif;
+  --nav: 60px;
   --gutter: clamp(1.25rem, 5vw, 5rem);
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -18,6 +19,11 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+/* Keeps the fixed bar from covering what the page scrolls to. */
+html {
+  scroll-padding-top: var(--nav);
 }
 
 body {
@@ -111,13 +117,13 @@ input {
   translate: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms;
-    animation-delay: 0s;
-    transition-duration: 0.01ms;
-    transition-delay: 0s;
-  }
+/* Set by the Motion service, from the system setting or the button in the bar.
+   !important: the component styles that set these are more specific. */
+.calm *,
+.calm *::before,
+.calm *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
 }
