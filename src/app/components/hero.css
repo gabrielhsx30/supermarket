@@ -1,0 +1,178 @@
+/* The hero stays put while the rest of the page slides over it. */
+:host {
+  position: sticky;
+  top: 0;
+  display: block;
+}
+
+.hero {
+  position: relative;
+  display: grid;
+  align-items: center;
+  height: 100svh;
+  min-height: 560px;
+  padding-top: var(--nav);
+  overflow: hidden;
+  background: var(--yellow);
+}
+
+/* Parallax: each layer follows the scroll (--p) at its own speed. */
+.photo {
+  position: absolute;
+  inset: 0;
+  translate: 0 calc(var(--p, 0) * 6vh);
+  scale: calc(1 + var(--p, 0) * 0.12);
+}
+
+.photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: right bottom;
+  animation: photo-in 1.2s var(--ease) both;
+}
+
+.copy {
+  position: relative;
+  padding-inline: var(--gutter);
+  translate: 0 calc(var(--p, 0) * -22vh);
+}
+
+h1 {
+  margin: 0;
+  color: var(--red);
+  /* Also bound by the height, so short laptop screens fit the whole message */
+  font-size: clamp(3.4rem, min(10vw, 17svh), 9rem);
+  line-height: 0.95;
+}
+
+.line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+}
+
+.line > span {
+  display: inline-block;
+  animation: line-in 0.8s var(--ease) calc(0.25s + var(--i) * 0.12s) both;
+}
+
+.lead {
+  max-width: 24ch;
+  margin: 1.25rem 0 1.75rem;
+  font-size: clamp(1.1rem, 1.6vw, 1.4rem);
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.lead,
+.btn {
+  animation: fade-up 0.7s var(--ease) 0.75s both;
+}
+
+/* Price tag hanging from the ceiling, the closest and fastest layer. */
+.tag {
+  position: absolute;
+  top: 0;
+  right: 49vw;
+  translate: 0 calc(var(--p, 0) * -75vh);
+}
+
+.tag-card {
+  position: relative;
+  margin-top: 104px;
+  padding: 0.9rem 1.4rem 1.1rem;
+  border-radius: 6px;
+  background: var(--blue);
+  color: #fff;
+  transform-origin: 50% -104px;
+  animation: tag-in 1.8s ease-out 0.6s both;
+}
+
+.tag-card::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: 3px;
+  height: 104px;
+  background: var(--blue);
+}
+
+.tag-card span,
+.tag-card strong {
+  display: block;
+}
+
+.tag-card strong {
+  color: var(--yellow);
+  font: 400 clamp(1.8rem, 3vw, 2.8rem) / 1 var(--display);
+}
+
+@keyframes photo-in {
+  from {
+    opacity: 0;
+    transform: translateX(14%) scale(1.1);
+  }
+}
+
+@keyframes line-in {
+  from {
+    transform: translateY(110%) rotate(4deg);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+@keyframes tag-in {
+  0% {
+    transform: translateY(-260px) rotate(0);
+  }
+  35% {
+    transform: rotate(9deg);
+  }
+  55% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
+@media (max-width: 760px) {
+  .hero {
+    align-items: start;
+  }
+
+  .copy {
+    padding-top: 4.5rem;
+  }
+
+  .photo {
+    top: 54%;
+  }
+
+  .photo img {
+    mask-image: linear-gradient(transparent, #000 12%);
+  }
+
+  .tag {
+    right: var(--gutter);
+  }
+
+  .tag-card {
+    margin-top: 72px;
+    padding: 0.5rem 0.9rem 0.6rem;
+    font-size: 0.875rem;
+  }
+}
+
+:host-context(.calm) :is(.photo, .copy, .tag) {
+  translate: none;
+  scale: none;
+}

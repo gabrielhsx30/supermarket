@@ -1,10 +1,129 @@
-*{
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
+@import '@fontsource/lilita-one/latin.css';
+@import '@fontsource-variable/figtree/wght.css';
+
+/* Palette and lettering of Brazilian supermarket price posters. */
+:root {
+  --yellow: #ffd400;
+  --red: #c8102e;
+  --blue: #14329b;
+  --ink: #17173a;
+  --paper: #fff;
+  --line: #c9cde0;
+  --display: 'Lilita One', Impact, sans-serif;
+  --nav: 60px;
+  --gutter: clamp(1.25rem, 5vw, 5rem);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
-  body{
-    margin: 0;
-    position: relative;
-    bottom: 25px;
-  }
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Keeps the fixed bar from covering what the page scrolls to. */
+html {
+  scroll-padding-top: var(--nav);
+}
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.5 'Figtree Variable', system-ui, sans-serif;
+  /* clip, not hidden: hidden would break position: sticky */
+  overflow-x: clip;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  min-height: 48px;
+  padding: 0.6rem 1.4rem;
+  border: 0;
+  border-radius: 6px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    scale 0.15s;
+}
+
+.btn i {
+  transition: rotate 0.35s var(--ease), translate 0.35s var(--ease);
+}
+
+.btn:active:not(:disabled) {
+  scale: 0.95;
+}
+
+.btn:disabled {
+  background: #e4e6ef;
+  color: #5b5f7a;
+  cursor: not-allowed;
+}
+
+.btn-red {
+  background: var(--red);
+  color: #fff;
+}
+
+.btn-red:hover:not(:disabled) {
+  background: var(--ink);
+}
+
+.btn:hover:not(:disabled) .fa-plus {
+  rotate: 90deg;
+}
+
+.btn:hover .fa-arrow-down {
+  translate: 0 4px;
+}
+
+.reveal {
+  opacity: 0;
+  translate: 0 48px;
+  transition:
+    opacity 0.6s var(--ease) var(--delay, 0s),
+    translate 0.6s var(--ease) var(--delay, 0s),
+    transform 0.25s var(--ease);
+}
+
+.reveal.in {
+  opacity: 1;
+  translate: none;
+}
+
+/* Set by the Motion service, from the system setting or the button in the bar.
+   !important: the component styles that set these are more specific. */
+.calm *,
+.calm *::before,
+.calm *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+}

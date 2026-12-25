@@ -1,0 +1,77 @@
+:host {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--blue);
+}
+
+.track {
+  display: flex;
+  width: max-content;
+  animation: slide 45s linear infinite;
+}
+
+:host(:hover) .track,
+:host(:focus-within) .track {
+  animation-play-state: paused;
+}
+
+ul {
+  display: flex;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  padding: 1rem 1.6rem;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 400 1.6rem / 1.2 var(--display);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+button i {
+  margin-right: 0.5em;
+  color: var(--yellow);
+  font-size: 0.65em;
+  vertical-align: 0.15em;
+  transition: rotate 0.35s var(--ease);
+}
+
+button:hover {
+  color: var(--yellow);
+}
+
+button:hover i {
+  rotate: 180deg;
+}
+
+button:focus-visible {
+  outline-color: var(--yellow);
+  outline-offset: -6px;
+}
+
+@keyframes slide {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+:host-context(.calm) {
+  overflow-x: auto;
+  scrollbar-color: var(--yellow) var(--blue);
+  scrollbar-width: thin;
+}
+
+:host-context(.calm) .track {
+  animation: none;
+}
+
+:host-context(.calm) ul[aria-hidden] {
+  display: none;
+}

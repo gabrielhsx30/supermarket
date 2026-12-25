@@ -1,5 +1,7 @@
 # 🛒 Supermarket
 
+**Demo ao vivo / Live demo:** https://gabrielhsx30.github.io/supermarket/
+
 > Aplicação de carrinho de compras (frontend) construída em **Angular 20**, que consome uma **API interna (backend próprio)** para CRUD de produtos e a **API pública ViaCEP** para autocompletar endereço de entrega.
 >
 > Shopping cart **frontend** application built with **Angular 20**, consuming a **custom internal API (backend)** for product CRUD and the **public ViaCEP API** for delivery address autocomplete.
@@ -22,7 +24,7 @@ Toda a persistência dos produtos é feita através de uma **API interna própri
 |---|---|
 | Framework | Angular 20 (standalone components) |
 | Linguagem | TypeScript 5.9 |
-| Estilo | Bootstrap 5.3 + Font Awesome 7 |
+| Estilo | CSS próprio + Font Awesome 7 + Lilita One / Figtree |
 | HTTP | `@angular/common/http` (`HttpClient`) |
 | Reatividade | RxJS 7 |
 | Testes | Karma + Jasmine |
@@ -64,6 +66,8 @@ Toda a persistência dos produtos é feita através de uma **API interna própri
 - ✅ Fluxo de finalização de compra com formulário de endereço
 - ✅ Busca automática de endereço por CEP (integração com ViaCEP)
 - ✅ Mensagens de erro amigáveis em caso de falha na API
+- ✅ Interface animada (hero, parallax, revelação ao rolar, faixa contínua, seções fixas e transição de imagem), que segue o `prefers-reduced-motion` do sistema e tem um botão para ligar ou pausar
+- ✅ Seção sobre o projeto, com os problemas resolvidos e as tecnologias
 
 ### Estrutura do projeto
 
@@ -188,7 +192,9 @@ Executa os testes unitários com Karma + Jasmine.
 | Script | Descrição |
 |---|---|
 | `npm start` | Sobe o servidor de desenvolvimento (`ng serve`) |
+| `npm run start:demo` | Sobe a aplicação com API simulada em memória (sem backend) |
 | `npm run build` | Gera o build de produção |
+| `npm run build:demo` | Gera o build de demonstração em `dist/demo` |
 | `npm run watch` | Build em modo watch (configuração de desenvolvimento) |
 | `npm test` | Executa os testes unitários |
 
@@ -197,8 +203,7 @@ Executa os testes unitários com Karma + Jasmine.
 - URL da API está fixa no código (`supermarket.ts`); recomenda-se migrar para `environment.ts`.
 - `VmResult.data` é tipado como `object` genérico — poderia ser tipado como `VmItem[]` para maior segurança de tipos.
 - Não há tratamento de autenticação/autorização na comunicação com a API interna.
-- A finalização de compra (`confirmPurchase`) apenas simula o pedido (via `alert`) e não envia os dados de checkout para nenhum backend.
-- Não há testes de componente (`app.ts`/`app.html`) além do teste padrão do serviço.
+- A finalização de compra (`confirmPurchase`) apenas simula o pedido (via mensagem na tela): remove os itens do carrinho na API (`DeleteItem`), mas não envia os dados de checkout para nenhum backend.
 
 ---
 
@@ -218,7 +223,7 @@ All product persistence goes through a **custom internal API** (a separate backe
 |---|---|
 | Framework | Angular 20 (standalone components) |
 | Language | TypeScript 5.9 |
-| Styling | Bootstrap 5.3 + Font Awesome 7 |
+| Styling | Custom CSS + Font Awesome 7 + Lilita One / Figtree |
 | HTTP | `@angular/common/http` (`HttpClient`) |
 | Reactivity | RxJS 7 |
 | Testing | Karma + Jasmine |
@@ -384,7 +389,9 @@ Runs unit tests with Karma + Jasmine.
 | Script | Description |
 |---|---|
 | `npm start` | Starts the dev server (`ng serve`) |
+| `npm run start:demo` | Starts the app with an in-memory fake API (no backend needed) |
 | `npm run build` | Generates the production build |
+| `npm run build:demo` | Generates the demo build in `dist/demo` |
 | `npm run watch` | Watch-mode build (development configuration) |
 | `npm test` | Runs unit tests |
 
@@ -393,8 +400,7 @@ Runs unit tests with Karma + Jasmine.
 - The API URL is hardcoded in `supermarket.ts`; migrating it to `environment.ts` is recommended.
 - `VmResult.data` is typed as a generic `object` — it could be typed as `VmItem[]` for better type safety.
 - There is no authentication/authorization handling in the internal API communication.
-- Checkout completion (`confirmPurchase`) only simulates the order (via `alert`) and does not send checkout data to any backend.
-- There are no component tests (`app.ts`/`app.html`) beyond the default service test.
+- Checkout completion (`confirmPurchase`) only simulates the order (via an on-screen message): it removes the cart items from the API (`DeleteItem`) but does not send checkout data to any backend.
 
 ---
 
