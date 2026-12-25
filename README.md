@@ -1,6 +1,6 @@
 # 🛒 Supermarket
 
-**Demo ao vivo / Live demo:** https://gabrielhsx30.github.io/supermarket/
+**Demo ao vivo / Live demo:** https://supermarket-gabrieldeholanda.netlify.app
 
 > Aplicação de carrinho de compras (frontend) construída em **Angular 20**, que consome uma **API interna (backend próprio)** para CRUD de produtos e a **API pública ViaCEP** para autocompletar endereço de entrega.
 >
