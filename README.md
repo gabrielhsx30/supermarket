@@ -69,6 +69,14 @@ Toda a persistência dos produtos é feita através de uma **API interna própri
 - ✅ Interface animada (hero, parallax, revelação ao rolar, faixa contínua, seções fixas e transição de imagem), que segue o `prefers-reduced-motion` do sistema e tem um botão para ligar ou pausar
 - ✅ Seção sobre o projeto, com os problemas resolvidos e as tecnologias
 
+### Segurança
+
+- **Cabeçalhos** (`netlify.toml`): a Content Security Policy só deixa rodar scripts do próprio site e só permite enviar dados ao site e ao ViaCEP. O site também não pode ser aberto dentro de outro (clickjacking).
+- **Pedidos** (`netlify/functions/orders.mts`): só aceita JSON vindo do próprio site, confere cada campo, recalcula o total, limita o tamanho e a 10 envios por minuto por IP. Não existe rota para ler pedidos.
+- **Dados pessoais**: só produtos, cidade e estado são salvos. O CEP é consultado no ViaCEP; rua, número e complemento não são enviados.
+- **Dependências**: o CI falha se um pacote de produção tiver falha grave conhecida, e o Dependabot propõe atualizações toda semana.
+- **Segredos**: o projeto não usa nenhum. Se um dia precisar, guarde no painel do Netlify e leia só dentro de uma função: tudo em `src/` é público no navegador.
+
 ### Estrutura do projeto
 
 ```

@@ -18,6 +18,9 @@ const addresses: Record<string, object> = {
 };
 
 export const fakeApi: HttpInterceptorFn = (req, next) => {
+  // The orders function is real and lives in the same site
+  if (req.url.startsWith('/')) return next(req);
+
   const url = new URL(req.urlWithParams);
   const reply = (body: unknown) => of(new HttpResponse({ status: 200, body })).pipe(delay(200));
 

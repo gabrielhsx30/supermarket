@@ -43,6 +43,14 @@
                   "maximumError": "8kB"
                 }
               ],
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              },
               "outputHashing": "all"
             },
             "development": {
@@ -51,9 +59,25 @@
               "sourceMap": true
             },
             "demo": {
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              },
               "browser": "src/demo/main.ts",
               "outputPath": "dist/demo",
-              "baseHref": "./"
+              "baseHref": "./",
+              "define": {
+                "DEMO_ORDERS_URL": "''"
+              }
+            },
+            "netlify": {
+              "define": {
+                "DEMO_ORDERS_URL": "'/api/orders'"
+              }
             }
           },
           "defaultConfiguration": "production"

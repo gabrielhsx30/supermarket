@@ -11,10 +11,10 @@
 
       <form class="add" appReveal (ngSubmit)="addProduct()">
         <label class="wide">Produto
-          <input type="text" required placeholder="Ex.: Arroz 5kg" [(ngModel)]="name" name="name" />
+          <input type="text" required placeholder="Ex.: Arroz 5kg" maxlength="80" [(ngModel)]="name" name="name" />
         </label>
         <label>Preço
-          <input id="price" type="text" inputmode="decimal" required placeholder="R$ 0,00" [(ngModel)]="priceString"
+          <input id="price" type="text" inputmode="decimal" required placeholder="R$ 0,00" maxlength="20" [(ngModel)]="priceString"
             name="price" (input)="formatPrice()" />
         </label>
         <label>Quantidade
@@ -34,7 +34,7 @@
               @if (draft?.id === item.id) {
                 <form class="edit" (ngSubmit)="saveEdit(item)">
                   <label>Produto
-                    <input [(ngModel)]="draft!.name" name="editName" />
+                    <input maxlength="80" [(ngModel)]="draft!.name" name="editName" />
                   </label>
                   <label>Preço (R$)
                     <input [(ngModel)]="draft!.amount" name="editAmount" type="number" step="0.01" min="0" />
@@ -80,10 +80,10 @@
               name="cep" required (input)="clearFetchedAddress()" (blur)="fetchAddressByCep()" />
           </label>
           <label class="s4">Rua
-            <input type="text" [(ngModel)]="address" name="address" [readonly]="!streetMissing" />
+            <input type="text" maxlength="120" [(ngModel)]="address" name="address" [readonly]="!streetMissing" />
           </label>
           <label class="s2">Bairro
-            <input type="text" [(ngModel)]="neighborhood" name="neighborhood" [readonly]="!neighborhoodMissing" />
+            <input type="text" maxlength="80" [(ngModel)]="neighborhood" name="neighborhood" [readonly]="!neighborhoodMissing" />
           </label>
           <label class="s3">Cidade
             <input type="text" [(ngModel)]="city" name="city" readonly />
@@ -92,11 +92,15 @@
             <input type="text" [(ngModel)]="state" name="state" readonly />
           </label>
           <label class="s2">Número
-            <input type="text" [(ngModel)]="number" name="number" required />
+            <input type="text" maxlength="10" [(ngModel)]="number" name="number" required />
           </label>
           <label class="s4">Complemento (opcional)
-            <input type="text" [(ngModel)]="complement" name="complement" placeholder="Apartamento, bloco, referência" />
+            <input type="text" maxlength="80" [(ngModel)]="complement" name="complement" placeholder="Apartamento, bloco, referência" />
           </label>
+          @if (orders.enabled) {
+            <p class="privacy">Este site é uma demonstração. Salvamos só os produtos, a cidade e o estado. O CEP é
+              consultado no ViaCEP, e rua, número e complemento não são enviados.</p>
+          }
           <div class="actions">
             <button type="submit" class="btn btn-red" [disabled]="isLoading || !addressForm.form.valid">
               Confirmar compra

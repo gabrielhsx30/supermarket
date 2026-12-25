@@ -51,8 +51,8 @@ export class Project {
       text: 'O endereço vem do ViaCEP. Quando o CEP não traz a rua, o campo é liberado para digitar.',
     },
     {
-      title: 'Demonstração sem servidor',
-      text: 'Na versão de demonstração, as chamadas à API são respondidas no próprio navegador, com o mesmo código da versão real.',
+      title: 'Pedido salvo com o mínimo',
+      text: 'O pedido é conferido e salvo no servidor só com produtos, cidade e estado. Rua e número nem saem do navegador.',
     },
   ];
 
@@ -61,6 +61,7 @@ export class Project {
     { name: 'TypeScript', use: 'linguagem' },
     { name: 'RxJS', use: 'chamadas à API' },
     { name: 'CSS próprio', use: 'visual e animações' },
+    { name: 'Netlify Functions', use: 'pedidos' },
     { name: 'Jasmine', use: 'testes' },
     { name: 'GitHub Actions', use: 'testes a cada push' },
   ];

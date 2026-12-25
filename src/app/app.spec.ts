@@ -6,6 +6,7 @@ import { App } from './app';
 import { VmItem } from './models/vm-item.model';
 
 const API = 'https://localhost:7256/api/Supermarket';
+const ORDERS = '/api/orders';
 
 describe('App', () => {
   let fixture: ComponentFixture<App>;
@@ -249,6 +250,39 @@ describe('App', () => {
         http.expectOne(`${API}/AddItem`).flush(null, { status: 500, statusText: 'x' });
         flushList([{ id: 2, name: 'Feijão', amount: 5, quantity: 1 }]);
         expect(app.toasts[0].text).toContain('Arroz');
+      });
+    });
+
+    describe('when orders are saved', () => {
+      const cart = [
+        { name: 'Arroz', amount: 10, quantity: 2 },
+        { name: 'Feijão', amount: 5, quantity: 1 },
+      ];
+
+      beforeEach(() => {
+        Object.assign(app.orders, { enabled: true, url: ORDERS });
+        Object.assign(app, { cep: '01001000', address: 'Rua A', city: 'São Paulo', state: 'SP', number: '1' });
+        app.confirmPurchase();
+        for (const id of [1, 2]) http.expectOne(`${API}/DeleteItem?idItem=${id}`).flush({});
+      });
+
+      it('shows the code and sends neither street nor number', () => {
+        const req = http.expectOne(ORDERS);
+        expect(req.request.body).toEqual({ items: cart, city: 'São Paulo', state: 'SP' });
+        req.flush({ code: 'A1B2C3D4' });
+        flushList([]);
+        expect(app.toasts[0]).toEqual({ text: 'Pedido A1B2C3D4 salvo! Total: R$ 25,00', success: true });
+      });
+
+      it('puts the products back when the order is not saved', () => {
+        http.expectOne(ORDERS).flush(null, { status: 500, statusText: 'x' });
+        for (const item of cart) {
+          http.expectOne((r) => r.url === `${API}/AddItem` && r.body.name === item.name).flush({});
+        }
+        flushList(cart.map((item, i) => ({ ...item, id: i + 3 })));
+        expect(app.toasts[0].success).toBeFalse();
+        expect(app.items.length).toBe(2);
+        expect(app.showAddressForm).toBeTrue();
       });
     });
 
