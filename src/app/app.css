@@ -1,67 +1,340 @@
-.header {
- background: rgb(238, 212, 132);
- display: flex;
- align-items: center;
- justify-content: center;
- position: relative;
- height: 100px;
- padding: 0;
- gap: 0;
- 
-
+main {
+  position: relative;
+  background: var(--paper);
 }
 
-.header i {
-    font-size: 1.6em;
+.cart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: clamp(1.5rem, 4vw, 4rem);
+  align-items: start;
+  padding: clamp(3rem, 8vw, 7rem) var(--gutter);
 }
-
-.header h2 {
-    color: #000;
-    font-size: 1.6rem;
-    margin: 0;
-
-}
-
-/* .logo{
-    width: 50px;   
-    height: auto;
-} */
-
-/* .btn-success {
-    background-color: #218838;  
-    border-color: #1e7e34;      
-
-}
-  .btn-success:hover {
-    background-color: #1e7e34; 
-    border-color: #1c7430;
-  }
-   */
-
 
 h2 {
-    color: #000000;
+  margin: 0 0 1.5rem;
+  color: var(--blue);
+  font-size: clamp(2.4rem, 5vw, 4rem);
 }
 
-.card {
-    margin-top: 0;
-    background-color: #f8f9fa;
-    border: 1px solid #dee2e6;
+label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
 }
 
-input::placeholder {
-    color: #999;
+input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.8rem;
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  background: #fff;
+  font-weight: 500;
+  transition: border-color 0.2s;
 }
 
-button i {
-    margin-right: 5px;
+input:hover:not([readonly]),
+input:focus {
+  border-color: var(--blue);
 }
 
-table {
-    margin-top: 20px;
+input[readonly] {
+  background: #eef0f7;
 }
 
-thead th,
-tbody td {
-    text-align: center;
+.add {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr auto;
+  gap: 1rem;
+  align-items: end;
+}
+
+.products {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1.25rem;
+  margin: 2.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.product {
+  display: flex;
+  flex-direction: column;
+  min-height: 250px;
+  padding: 1.1rem 1.25rem;
+  background: var(--yellow);
+}
+
+@media (hover: hover) {
+  .product:not(.editing):hover {
+    transform: translateY(-10px) rotate(-1.5deg);
+    box-shadow: 0 18px 0 -8px var(--blue);
+  }
+}
+
+h3 {
+  margin: 0;
+  font-size: 1.6rem;
+  overflow-wrap: anywhere;
+}
+
+.price {
+  margin: auto 0;
+  color: var(--red);
+  font: 400 clamp(3.6rem, 6vw, 5rem) / 1 var(--display);
+  transform-origin: 0 50%;
+  transition: scale 0.3s var(--ease);
+}
+
+.product:hover .price {
+  scale: 1.08;
+}
+
+.price small {
+  margin-right: 0.2em;
+  font-size: 0.32em;
+}
+
+.price sup {
+  font-size: 0.45em;
+  line-height: 0;
+  vertical-align: 0.75em;
+}
+
+.foot {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.foot p {
+  flex: 1;
+  margin: 0;
+  line-height: 1.3;
+}
+
+.foot strong {
+  display: block;
+}
+
+.icon {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, scale 0.15s;
+}
+
+.icon i {
+  transition: rotate 0.3s var(--ease);
+}
+
+.icon:hover {
+  background: var(--blue);
+  color: #fff;
+}
+
+.delete-btn:hover {
+  background: var(--red);
+}
+
+.icon:hover i {
+  rotate: -18deg;
+}
+
+.icon:active {
+  scale: 0.85;
+}
+
+.edit {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.btn-plain {
+  background: #fff;
+}
+
+.btn-plain:hover {
+  background: var(--ink);
+  color: #fff;
+}
+
+.btn-yellow:not(:disabled) {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.btn-yellow:hover:not(:disabled) {
+  background: #fff;
+}
+
+.leaving {
+  animation: leave 0.3s ease-in forwards;
+}
+
+.empty {
+  margin: 2.5rem 0 0;
+  font-size: 1.15rem;
+}
+
+.address {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 3.5rem;
+  scroll-margin-top: 2rem;
+  animation: rise 0.5s var(--ease);
+}
+
+.address h2,
+.address .actions {
+  grid-column: 1 / -1;
+  margin-bottom: 0;
+}
+
+.s1 { grid-column: span 1; }
+.s2 { grid-column: span 2; }
+.s3 { grid-column: span 3; }
+.s4 { grid-column: span 4; }
+
+.address .btn-plain {
+  border: 2px solid var(--line);
+}
+
+.summary {
+  position: sticky;
+  top: 1.5rem;
+  display: grid;
+  padding: 1.5rem;
+  border-radius: 6px;
+  background: var(--blue);
+  color: #fff;
+}
+
+.summary p {
+  margin: 0;
+}
+
+.summary .total {
+  margin: 0.25rem 0 1.25rem;
+  color: var(--yellow);
+  font: 400 2.6rem / 1.1 var(--display);
+  transform-origin: 0 50%;
+}
+
+footer {
+  position: relative;
+  padding: clamp(4rem, 10vw, 8rem) var(--gutter);
+  background: var(--red);
+}
+
+footer h2 {
+  color: #fff;
+}
+
+.toast {
+  position: fixed;
+  z-index: 10;
+  top: 1rem;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  margin: 0;
+  padding: 0.9rem 1.3rem;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 600;
+  translate: -50% 0;
+  animation: toast 6s both;
+}
+
+.toast i {
+  margin-right: 0.5em;
+  color: var(--yellow);
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+    transform: scale(0.7) rotate(8deg);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+
+@keyframes toast {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+  5%,
+  95% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .cart {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .summary {
+    top: auto;
+    bottom: 1rem;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: 0.8rem 1rem;
+  }
+
+  .summary .total {
+    grid-row: 2;
+    margin: 0;
+    font-size: 1.8rem;
+  }
+
+  .summary .btn {
+    grid-area: 1 / 2 / 3;
+  }
+}
+
+@media (max-width: 640px) {
+  .add {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .add .wide,
+  .add .btn {
+    grid-column: 1 / -1;
+  }
+
+  .address label {
+    grid-column: span 6;
+  }
+}
+
+/* The toast needs its full duration: it is what closes the message. */
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation-duration: 6s;
+  }
 }

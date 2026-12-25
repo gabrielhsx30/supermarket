@@ -11,7 +11,6 @@ describe('App', () => {
   let fixture: ComponentFixture<App>;
   let app: App;
   let http: HttpTestingController;
-  let alertSpy: jasmine.Spy;
 
   const el = () => fixture.nativeElement as HTMLElement;
 
@@ -35,7 +34,6 @@ describe('App', () => {
       imports: [App],
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    alertSpy = spyOn(window, 'alert');
     spyOn(console, 'error');
     fixture = TestBed.createComponent(App);
     app = fixture.componentInstance;
@@ -52,9 +50,9 @@ describe('App', () => {
 
   describe('editing', () => {
     async function startEdit(): Promise<HTMLInputElement[]> {
-      el().querySelector<HTMLButtonElement>('tbody .btn-warning')!.click();
+      el().querySelector<HTMLButtonElement>('.edit-btn')!.click();
       await render();
-      return Array.from(el().querySelectorAll<HTMLInputElement>('tbody input'));
+      return Array.from(el().querySelectorAll<HTMLInputElement>('.product input'));
     }
 
     it('sends the values typed in the row', async () => {
@@ -62,7 +60,7 @@ describe('App', () => {
       type(name, 'Arroz integral');
       type(amount, '12.5');
       type(quantity, '3');
-      el().querySelector<HTMLButtonElement>('tbody .btn-success')!.click();
+      el().querySelector<HTMLButtonElement>('.edit [type=submit]')!.click();
 
       const req = http.expectOne(`${API}/UpdateItem`);
       expect(req.request.body).toEqual({ id: 1, name: 'Arroz integral', amount: 12.5, quantity: 3 });
@@ -79,9 +77,9 @@ describe('App', () => {
 
     it('can be cancelled', async () => {
       await startEdit();
-      el().querySelector<HTMLButtonElement>('tbody [aria-label="Cancel editing"]')!.click();
+      el().querySelector<HTMLButtonElement>('.edit .btn-plain')!.click();
       await render();
-      expect(el().querySelectorAll('tbody input').length).toBe(0);
+      expect(el().querySelectorAll('.product input').length).toBe(0);
     });
 
     it('rejects renaming to another existing product', async () => {
@@ -89,7 +87,7 @@ describe('App', () => {
       type(name, 'feijao');
       app.saveEdit(app.items[0]);
       http.expectNone(`${API}/UpdateItem`);
-      expect(alertSpy).toHaveBeenCalled();
+      expect(app.toasts.length).toBe(1);
     });
   });
 
@@ -125,6 +123,17 @@ describe('App', () => {
     expect(app.quantity).toBe(1);
   });
 
+  it('shows the subtotal of each product', () => {
+    expect(el().querySelector('.product .foot')!.textContent).toContain('R$ 20,00');
+  });
+
+  it('starts an entry with the product picked from the marquee', async () => {
+    el().querySelector<HTMLButtonElement>('app-marquee button')!.click();
+    await render();
+    expect(el().querySelector<HTMLInputElement>('.add input')!.value).toBe('Arroz');
+    expect(document.activeElement?.id).toBe('price');
+  });
+
   it('closes the checkout when the last product is deleted', () => {
     app.finishPurchase();
     app.deleteProduct(1);
@@ -152,7 +161,7 @@ describe('App', () => {
 
     it('does not alert when leaving an empty CEP', async () => {
       await app.fetchAddressByCep();
-      expect(alertSpy).not.toHaveBeenCalled();
+      expect(app.toasts).toEqual([]);
     });
 
     it('drops the previous address as soon as the CEP changes', async () => {
@@ -184,22 +193,22 @@ describe('App', () => {
     });
 
     it('empties the cart in the API, so products do not come back', () => {
-      Object.assign(app, { cep: '01001000', address: 'x', city: 'x', state: 'SP', number: '1', complement: 'a' });
+      Object.assign(app, { cep: '01001000', address: 'x', city: 'x', state: 'SP', number: '1' });
       app.confirmPurchase();
       http.expectOne(`${API}/DeleteItem?idItem=1`).flush({});
       http.expectOne(`${API}/DeleteItem?idItem=2`).flush({});
       flushList([]);
-      expect(alertSpy.calls.mostRecent().args[0]).toContain('R$ 25,00');
+      expect(app.toasts[0]).toEqual({ text: 'Compra finalizada! Total: R$ 25,00', success: true });
       expect(app.showAddressForm).toBeFalse();
     });
 
     it('does not report success when the cart could not be emptied', () => {
-      Object.assign(app, { cep: '01001000', address: 'x', city: 'x', state: 'SP', number: '1', complement: 'a' });
+      Object.assign(app, { cep: '01001000', address: 'x', city: 'x', state: 'SP', number: '1' });
       app.confirmPurchase();
       http.expectOne(`${API}/DeleteItem?idItem=1`).flush({});
       http.expectOne(`${API}/DeleteItem?idItem=2`).flush(null, { status: 500, statusText: 'x' });
       flushList([{ id: 2, name: 'Feijão', amount: 5, quantity: 1 }]);
-      expect(alertSpy.calls.allArgs().flat().join()).not.toContain('successfully');
+      expect(app.toasts[0].success).toBeFalse();
       expect(app.items.length).toBe(1);
       expect(app.showAddressForm).toBeTrue();
     });

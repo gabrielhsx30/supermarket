@@ -1,9 +1,13 @@
-import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Supermarket } from './services/supermarket';
 import { VmItem } from './models/vm-item.model';
 import { VmResult } from './models/vm-result.model';
+import { Hero } from './components/hero';
+import { Marquee } from './components/marquee';
+import { Story } from './components/story';
+import { Bump } from './motion/bump';
+import { Reveal } from './motion/reveal';
 import { HttpClient } from '@angular/common/http';
 import { catchError, forkJoin, lastValueFrom, map, of } from 'rxjs';
 
@@ -11,7 +15,7 @@ import { catchError, forkJoin, lastValueFrom, map, of } from 'rxjs';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule, Hero, Marquee, Story, Reveal, Bump],
   templateUrl: './app.html',
   styleUrls: ['./app.css']
 })
@@ -24,6 +28,8 @@ export class App implements OnInit {
   /** Copy of the row being edited, so the list only changes after saving. */
   draft: VmItem | null = null;
   isLoading = false;
+  /** Holds at most one message; a new object restarts its animation. */
+  toasts: { text: string; success: boolean }[] = [];
 
   // Address form
   showAddressForm = false;
@@ -81,7 +87,7 @@ export class App implements OnInit {
         if (this.items.length === 0) this.showAddressForm = false;
         this.isLoading = false;
       },
-      error: (err) => this.fail('Failed to load items. Please try again later.', err),
+      error: (err) => this.fail('Não foi possível carregar o carrinho. Tente de novo em instantes.', err),
     });
   }
 
@@ -98,7 +104,7 @@ export class App implements OnInit {
         this.resetForm();
         this.loadItems();
       },
-      error: (err) => this.fail('Failed to add the product. Please try again.', err),
+      error: (err) => this.fail('Não foi possível adicionar o produto. Tente de novo.', err),
     });
   }
 
@@ -123,7 +129,7 @@ export class App implements OnInit {
         this.cancelEdit();
         this.loadItems();
       },
-      error: (err) => this.fail('Failed to save changes.', err),
+      error: (err) => this.fail('Não foi possível salvar as alterações. Tente de novo.', err),
     });
   }
 
@@ -137,18 +143,20 @@ export class App implements OnInit {
         if (this.draft?.id === id) this.cancelEdit();
         this.loadItems();
       },
-      error: (err) => this.fail('Failed to delete the product. Please try again.', err),
+      error: (err) => this.fail('Não foi possível excluir o produto. Tente de novo.', err),
     });
   }
 
   /** ---------- CHECKOUT ---------- */
   finishPurchase(): void {
     if (this.items.length === 0) {
-      alert('There are no products to finish the purchase.');
+      this.notify('Adicione um produto antes de finalizar a compra.');
       return;
     }
 
     this.showAddressForm = true;
+    // Wait for the form to be rendered
+    setTimeout(() => this.goTo('entrega'));
   }
 
   confirmPurchase(): void {
@@ -156,17 +164,12 @@ export class App implements OnInit {
 
     // Validate if required fields are filled
     if (!this.cep || !this.address || !this.city || !this.state) {
-      alert('Please enter a valid ZIP code (CEP) and wait for the address to load.');
+      this.notify('Informe um CEP válido e aguarde o endereço aparecer.');
       return;
     }
   
     if (!this.number || this.number.trim() === '') {
-      alert('Please enter your house number.');
-      return;
-    }
-  
-    if (!this.complement || this.complement.trim() === '') {
-      alert('Please enter a complement (e.g., apartment, floor).');
+      this.notify('Informe o número do endereço.');
       return;
     }
   
@@ -188,12 +191,13 @@ export class App implements OnInit {
       this.cancelEdit();
       this.loadItems();
       if (results.includes(false)) {
-        alert('Failed to complete the purchase. Please try again.');
+        this.notify('Não foi possível concluir a compra. Tente de novo.');
         return;
       }
       this.resetForm();
       this.resetAddress();
-      alert(`Purchase completed successfully!\nTotal: R$ ${total}\nThank you for your order.`);
+      this.goTo('carrinho');
+      this.notify(`Compra finalizada! Total: R$ ${total}`, true);
     });
   }
 
@@ -213,6 +217,23 @@ export class App implements OnInit {
     this.addressFound = false;
     this.streetMissing = false;
     this.neighborhoodMissing = false;
+  }
+
+  /** ---------- PAGE ---------- */
+  goTo(id: string): void {
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById(id)?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
+  }
+
+  /** Starts a new entry with a product picked from the marquee. */
+  suggest(name: string): void {
+    this.name = name;
+    this.goTo('carrinho');
+    document.getElementById('price')?.focus({ preventScroll: true });
+  }
+
+  private notify(text: string, success = false): void {
+    this.toasts = [{ text, success }];
   }
 
   /** ---------- FORM HELPERS ---------- */
@@ -237,12 +258,12 @@ export class App implements OnInit {
 
   private validateForm(name: string, price: number | null, qty: number | null): string[] {
     const errors: string[] = [];
-    if (!name) errors.push('Please provide a product name.');
+    if (!name) errors.push('Informe o nome do produto.');
     if (price == null || !Number.isFinite(price) || price <= 0) {
-      errors.push('Please provide a valid price (greater than zero).');
+      errors.push('Informe um preço maior que zero.');
     }
     if (qty == null || !Number.isFinite(qty) || !Number.isInteger(qty) || qty <= 0) {
-      errors.push('Please provide a valid quantity (integer greater than zero).');
+      errors.push('Informe uma quantidade inteira maior que zero.');
     }
     return errors;
   }
@@ -257,7 +278,7 @@ export class App implements OnInit {
 
     const errors = this.validateForm(nameOriginal, price, qty);
     if (errors.length) {
-      alert(errors[0]);
+      this.notify(errors[0]);
       return null;
     }
 
@@ -270,7 +291,7 @@ export class App implements OnInit {
     );
 
     if (isDuplicate) {
-      alert('This product has already been added!');
+      this.notify('Esse produto já está no carrinho.');
       return null;
     }
 
@@ -286,7 +307,7 @@ export class App implements OnInit {
   private fail(message: string, err?: unknown): void {
     this.isLoading = false;
     console.error(message, err);
-    alert(message);
+    this.notify(message);
   }
 
   /** ---------- FETCH ADDRESS BY CEP ---------- */
@@ -295,7 +316,7 @@ export class App implements OnInit {
     if (!cepClean || this.addressFound) return;
 
     if (cepClean.length !== 8) {
-      alert('Please enter a valid 8-digit ZIP code.');
+      this.notify('O CEP precisa ter 8 dígitos.');
       return;
     }
 
@@ -309,7 +330,7 @@ export class App implements OnInit {
       if (isStale()) return;
 
       if (data?.erro) {
-        alert('Invalid ZIP code. Please check and try again.');
+        this.notify('CEP não encontrado. Confira os números.');
         return;
       }
 
@@ -325,7 +346,7 @@ export class App implements OnInit {
     } catch (error) {
       if (isStale()) return;
       console.error('Error fetching address:', error);
-      alert('Error fetching address. Please try again.');
+      this.notify('Não foi possível buscar o endereço. Tente de novo.');
     }
   }
 }

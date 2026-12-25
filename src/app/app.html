@@ -1,164 +1,133 @@
-<header class="header">
-  <div class="d-flex align-items-center justify-content-center w-100">
-    <i class="fa-solid fa-cart-shopping me-2"></i>
-    <h2 class="mb-0">Supermarket</h2>
-  </div>
-</header>
+<app-hero [total]="formatMoney(getTotalAmount())" (start)="goTo('carrinho')" />
 
-<div class="card p-4 mt-3">
-  <h4><i class="fa fa-plus me-2"></i>Add New Product</h4>
+<main>
+  <app-marquee (pick)="suggest($event)" />
 
-  <form class="row g-3" (ngSubmit)="addProduct()">
-    <div class="col-md-4">
-      <input type="text" class="form-control" required placeholder="Product Name" [(ngModel)]="name" name="name" />
+  <section id="carrinho" class="cart">
+    <div class="list">
+      <h2 appReveal>Seu carrinho</h2>
+
+      <form class="add" appReveal (ngSubmit)="addProduct()">
+        <label class="wide">Produto
+          <input type="text" required placeholder="Ex.: Arroz 5kg" [(ngModel)]="name" name="name" />
+        </label>
+        <label>Preço
+          <input id="price" type="text" inputmode="decimal" required placeholder="R$ 0,00" [(ngModel)]="priceString"
+            name="price" (input)="formatPrice()" />
+        </label>
+        <label>Quantidade
+          <input type="number" required [(ngModel)]="quantity" name="quantity" min="1" step="1" />
+        </label>
+        <button type="submit" class="btn btn-red"
+          [disabled]="isLoading || !name || price === null || price <= 0 || quantity === null || quantity <= 0">
+          <i class="fa-solid fa-plus" aria-hidden="true"></i> Adicionar
+        </button>
+      </form>
+
+      @if (items.length > 0) {
+        <ul class="products">
+          @for (item of items; track trackById($index, item)) {
+            <li class="product" appReveal [style.--delay]="($index % 3) * 0.08 + 's'" animate.leave="leaving"
+              [class.editing]="draft?.id === item.id">
+              @if (draft?.id === item.id) {
+                <form class="edit" (ngSubmit)="saveEdit(item)">
+                  <label>Produto
+                    <input [(ngModel)]="draft!.name" name="editName" />
+                  </label>
+                  <label>Preço (R$)
+                    <input [(ngModel)]="draft!.amount" name="editAmount" type="number" step="0.01" min="0" />
+                  </label>
+                  <label>Quantidade
+                    <input [(ngModel)]="draft!.quantity" name="editQuantity" type="number" min="1" />
+                  </label>
+                  <div class="actions">
+                    <button type="submit" class="btn btn-red" [disabled]="isLoading">Salvar</button>
+                    <button type="button" class="btn btn-plain" (click)="cancelEdit()">Cancelar</button>
+                  </div>
+                </form>
+              } @else {
+                <h3>{{ item.name }}</h3>
+                <p class="price">
+                  <small>R$</small>{{ formatMoney(item.amount).split(',')[0]
+                  }}<sup>,{{ formatMoney(item.amount).split(',')[1] }}</sup>
+                </p>
+                <div class="foot">
+                  <p>{{ item.quantity }} un. <strong>R$ {{ formatMoney(getSubtotal(item)) }}</strong></p>
+                  <button type="button" class="icon edit-btn" [attr.aria-label]="'Editar ' + item.name"
+                    (click)="editProduct(item)">
+                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                  </button>
+                  <button type="button" class="icon delete-btn" [attr.aria-label]="'Excluir ' + item.name"
+                    [disabled]="isLoading" (click)="deleteProduct(item.id!)">
+                    <i class="fa-solid fa-trash" aria-hidden="true"></i>
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      } @else if (!isLoading) {
+        <p class="empty">O carrinho está vazio. Adicione um produto acima ou toque em um da faixa azul.</p>
+      }
+
+      @if (showAddressForm) {
+        <form id="entrega" class="address" (ngSubmit)="confirmPurchase()" #addressForm="ngForm">
+          <h2>Onde entregar?</h2>
+          <label class="s2">CEP
+            <input id="cep" type="text" inputmode="numeric" maxlength="9" placeholder="00000-000" [(ngModel)]="cep"
+              name="cep" required (input)="clearFetchedAddress()" (blur)="fetchAddressByCep()" />
+          </label>
+          <label class="s4">Rua
+            <input type="text" [(ngModel)]="address" name="address" [readonly]="!streetMissing" />
+          </label>
+          <label class="s2">Bairro
+            <input type="text" [(ngModel)]="neighborhood" name="neighborhood" [readonly]="!neighborhoodMissing" />
+          </label>
+          <label class="s3">Cidade
+            <input type="text" [(ngModel)]="city" name="city" readonly />
+          </label>
+          <label class="s1">UF
+            <input type="text" [(ngModel)]="state" name="state" readonly />
+          </label>
+          <label class="s2">Número
+            <input type="text" [(ngModel)]="number" name="number" required />
+          </label>
+          <label class="s4">Complemento (opcional)
+            <input type="text" [(ngModel)]="complement" name="complement" placeholder="Apartamento, bloco, referência" />
+          </label>
+          <div class="actions">
+            <button type="submit" class="btn btn-red" [disabled]="isLoading || !addressForm.form.valid">
+              Confirmar compra
+            </button>
+            <button type="button" class="btn btn-plain" (click)="showAddressForm = false">Voltar</button>
+          </div>
+        </form>
+      }
     </div>
 
-    <div class="col-md-4">
-      <input type="text" class="form-control" required placeholder="R$ 0,00" [(ngModel)]="priceString" name="price"
-        (input)="formatPrice()" />
-    </div>
-
-    <div class="col-md-2">
-      <input type="number" class="form-control" required placeholder="Quantity" [(ngModel)]="quantity" name="quantity"
-        min="1" step="1" />
-    </div>
-
-    <div class="col-md-2">
-      <button type="submit" class="btn btn-success w-100"
-        [disabled]="isLoading || !name || price === null || price <= 0 || quantity === null || quantity <= 0">
-        <i class="fa-solid fa-plus"></i> Add
+    <aside class="summary" aria-label="Resumo da compra">
+      <p>{{ items.length }} {{ items.length === 1 ? 'produto' : 'produtos' }}</p>
+      <p class="total" [appBump]="getTotalAmount()">R$ {{ formatMoney(getTotalAmount()) }}</p>
+      <button type="button" class="btn btn-yellow" [disabled]="items.length === 0" (click)="finishPurchase()">
+        Finalizar compra
       </button>
-    </div>
-  </form>
-</div>
+    </aside>
+  </section>
 
-<!-- Product List -->
-<div class="card p-4 mt-3" *ngIf="items.length > 0">
-  <h4><i class="fa fa-list me-2"></i> Product List</h4>
+  <app-story />
 
-  <table class="table table-bordered table-striped mt-2">
-    <thead>
-      <tr>
-        <th>Name</th>
-        <th>Price (R$)</th>
-        <th>Quantity</th>
-        <th>Actions</th>
-      </tr>
-    </thead>
+  <footer>
+    <h2 appReveal>Faltou alguma coisa?</h2>
+    <button type="button" class="btn btn-yellow" appReveal (click)="goTo('carrinho')">Voltar ao carrinho</button>
+  </footer>
+</main>
 
-    <tbody>
-      <tr *ngFor="let item of items; trackBy: trackById">
-        <td>
-          <input *ngIf="draft?.id === item.id" [(ngModel)]="draft!.name" class="form-control form-control-sm" />
-          <span *ngIf="draft?.id !== item.id">{{ item.name }}</span>
-        </td>
-
-        <td>
-          <input *ngIf="draft?.id === item.id" [(ngModel)]="draft!.amount" type="number" step="0.01" min="0"
-            class="form-control form-control-sm" />
-          <span *ngIf="draft?.id !== item.id">{{ formatMoney(item.amount) }}</span>
-        </td>
-
-        <td>
-          <input *ngIf="draft?.id === item.id" [(ngModel)]="draft!.quantity" type="number" min="1"
-            class="form-control form-control-sm" />
-          <span *ngIf="draft?.id !== item.id">{{ item.quantity }}</span>
-        </td>
-
-        <td>
-          <button *ngIf="draft?.id !== item.id" class="btn btn-sm btn-warning me-2" aria-label="Edit"
-            (click)="editProduct(item)">
-            <i class="fa-solid fa-pen fa-sm"></i>
-          </button>
-
-          <button *ngIf="draft?.id === item.id" class="btn btn-sm btn-success me-2" aria-label="Save"
-            [disabled]="isLoading" (click)="saveEdit(item)">
-            <i class="fa fa-save"></i>
-          </button>
-
-          <button *ngIf="draft?.id === item.id" class="btn btn-sm btn-secondary me-2" aria-label="Cancel editing"
-            (click)="cancelEdit()">
-            <i class="fa fa-xmark"></i>
-          </button>
-
-          <button class="btn btn-sm btn-danger" aria-label="Delete" [disabled]="isLoading"
-            (click)="deleteProduct(item.id!)">
-            <i class="fa-solid fa-trash"></i>
-          </button>
-        </td>
-      </tr>
-
-      <tr class="table-secondary">
-        <td colspan="2"><strong>TOTAL</strong></td>
-        <td><strong>R$ {{ formatMoney(getTotalAmount()) }}</strong></td>
-        <td></td>
-      </tr>
-    </tbody>
-  </table>
-
-  <div class="d-grid gap-2 col-6 mx-auto mt-3">
-    <button class="btn btn-success" (click)="finishPurchase()">
-      <i class="fa fa-check"></i> Finish Purchase
-    </button>
-  </div>
-</div>
-
-<!-- Address Form -->
-<div *ngIf="showAddressForm" class="card p-4 mt-3 bg-light">
-  <h4><i class="fa fa-map-marker-alt me-2"></i> Delivery Address</h4>
-
-  <form (ngSubmit)="confirmPurchase()" #addressForm="ngForm">
-    <div class="row g-3">
-
-      <div class="col-md-3">
-        <label for="cep" class="form-label">ZIP Code (CEP)</label>
-        <input id="cep" type="text" class="form-control" maxlength="9" placeholder="00000-000" [(ngModel)]="cep"
-          name="cep" required (input)="clearFetchedAddress()" (blur)="fetchAddressByCep()" />
-      </div>
-
-      <div class="col-md-9">
-        <label class="form-label">Street</label>
-        <input type="text" class="form-control" [(ngModel)]="address" name="address"
-          [readonly]="!streetMissing" />
-      </div>
-
-      <div class="col-md-4">
-        <label class="form-label">Neighborhood</label>
-        <input type="text" class="form-control" [(ngModel)]="neighborhood" name="neighborhood"
-          [readonly]="!neighborhoodMissing" />
-      </div>
-
-      <div class="col-md-4">
-        <label class="form-label">City</label>
-        <input type="text" class="form-control" [(ngModel)]="city" name="city" readonly />
-      </div>
-
-      <div class="col-md-2">
-        <label class="form-label">State</label>
-        <input type="text" class="form-control" [(ngModel)]="state" name="state" readonly />
-      </div>
-
-      <div class="col-md-2">
-        <label class="form-label">Number</label>
-        <input type="text" class="form-control" [(ngModel)]="number" name="number" required
-          placeholder="House number" />
-      </div>
-
-      <div class="col-md-6">
-        <label class="form-label">Complement</label>
-        <input type="text" class="form-control" [(ngModel)]="complement" name="complement" required
-          placeholder="Apartment, floor, etc." />
-      </div>
-    </div>
-
-    <div class="mt-4 d-flex justify-content-between">
-      <button type="button" class="btn btn-secondary" (click)="showAddressForm = false">
-        <i class="fa fa-arrow-left"></i> Back
-      </button>
-
-      <button type="submit" class="btn btn-success" [disabled]="isLoading || !addressForm.form.valid">
-        <i class="fa fa-check"></i> Confirm Purchase
-      </button>
-    </div>
-  </form>
+<div role="status">
+  @for (toast of toasts; track toast) {
+    <p class="toast" [class.success]="toast.success" (animationend)="toasts = []">
+      <i class="fa-solid" [class.fa-check]="toast.success" [class.fa-circle-exclamation]="!toast.success"
+        aria-hidden="true"></i>
+      {{ toast.text }}
+    </p>
+  }
 </div>

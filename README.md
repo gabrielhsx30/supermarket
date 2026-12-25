@@ -22,7 +22,7 @@ Toda a persistência dos produtos é feita através de uma **API interna própri
 |---|---|
 | Framework | Angular 20 (standalone components) |
 | Linguagem | TypeScript 5.9 |
-| Estilo | Bootstrap 5.3 + Font Awesome 7 |
+| Estilo | CSS próprio + Font Awesome 7 + Lilita One / Figtree |
 | HTTP | `@angular/common/http` (`HttpClient`) |
 | Reatividade | RxJS 7 |
 | Testes | Karma + Jasmine |
@@ -64,6 +64,7 @@ Toda a persistência dos produtos é feita através de uma **API interna própri
 - ✅ Fluxo de finalização de compra com formulário de endereço
 - ✅ Busca automática de endereço por CEP (integração com ViaCEP)
 - ✅ Mensagens de erro amigáveis em caso de falha na API
+- ✅ Interface animada (hero, parallax, revelação ao rolar, faixa contínua, seções fixas e transição de imagem), com suporte a `prefers-reduced-motion`
 
 ### Estrutura do projeto
 
@@ -199,7 +200,7 @@ Executa os testes unitários com Karma + Jasmine.
 - URL da API está fixa no código (`supermarket.ts`); recomenda-se migrar para `environment.ts`.
 - `VmResult.data` é tipado como `object` genérico — poderia ser tipado como `VmItem[]` para maior segurança de tipos.
 - Não há tratamento de autenticação/autorização na comunicação com a API interna.
-- A finalização de compra (`confirmPurchase`) apenas simula o pedido (via `alert`): remove os itens do carrinho na API (`DeleteItem`), mas não envia os dados de checkout para nenhum backend.
+- A finalização de compra (`confirmPurchase`) apenas simula o pedido (via mensagem na tela): remove os itens do carrinho na API (`DeleteItem`), mas não envia os dados de checkout para nenhum backend.
 
 ---
 
@@ -219,7 +220,7 @@ All product persistence goes through a **custom internal API** (a separate backe
 |---|---|
 | Framework | Angular 20 (standalone components) |
 | Language | TypeScript 5.9 |
-| Styling | Bootstrap 5.3 + Font Awesome 7 |
+| Styling | Custom CSS + Font Awesome 7 + Lilita One / Figtree |
 | HTTP | `@angular/common/http` (`HttpClient`) |
 | Reactivity | RxJS 7 |
 | Testing | Karma + Jasmine |
@@ -396,7 +397,7 @@ Runs unit tests with Karma + Jasmine.
 - The API URL is hardcoded in `supermarket.ts`; migrating it to `environment.ts` is recommended.
 - `VmResult.data` is typed as a generic `object` — it could be typed as `VmItem[]` for better type safety.
 - There is no authentication/authorization handling in the internal API communication.
-- Checkout completion (`confirmPurchase`) only simulates the order (via `alert`): it removes the cart items from the API (`DeleteItem`) but does not send checkout data to any backend.
+- Checkout completion (`confirmPurchase`) only simulates the order (via an on-screen message): it removes the cart items from the API (`DeleteItem`) but does not send checkout data to any backend.
 
 ---
 
