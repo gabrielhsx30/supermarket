@@ -3,11 +3,16 @@
 <app-hero [total]="formatMoney(getTotalAmount())" (start)="goTo('carrinho')" />
 
 <main>
-  <app-marquee (pick)="suggest($event)" />
+  <app-marquee (pick)="pick($event)" />
 
   <section id="carrinho" class="cart">
     <div class="list">
+      <h2 appReveal>Escolha os produtos</h2>
+      <p class="hint">Toque para adicionar. Os preços são exemplos.</p>
+      <app-shelf [items]="items" (pick)="pick($event)" />
+
       <h2 appReveal>Seu carrinho</h2>
+      <p class="hint">Não achou na lista? Digite o produto e o preço.</p>
 
       <form class="add" appReveal (ngSubmit)="addProduct()">
         <label class="wide">Produto
@@ -20,8 +25,7 @@
         <label>Quantidade
           <input type="number" required [(ngModel)]="quantity" name="quantity" min="1" step="1" />
         </label>
-        <button type="submit" class="btn btn-red"
-          [disabled]="isLoading || !name || price === null || price <= 0 || quantity === null || quantity <= 0">
+        <button type="submit" class="btn btn-red" [disabled]="isLoading">
           <i class="fa-solid fa-plus" aria-hidden="true"></i> Adicionar
         </button>
       </form>
@@ -69,30 +73,31 @@
           }
         </ul>
       } @else if (!isLoading) {
-        <p class="empty">O carrinho está vazio. Adicione um produto acima ou toque em um da faixa azul.</p>
+        <p class="empty">O carrinho está vazio. Toque em um produto da lista acima para começar.</p>
       }
 
       @if (showAddressForm) {
-        <form id="entrega" class="address" (ngSubmit)="confirmPurchase()" #addressForm="ngForm">
+        <form id="entrega" class="address" (ngSubmit)="confirmPurchase()">
           <h2>Onde entregar?</h2>
           <label class="s2">CEP
-            <input id="cep" type="text" inputmode="numeric" maxlength="9" placeholder="00000-000" [(ngModel)]="cep"
-              name="cep" required (input)="clearFetchedAddress()" (blur)="fetchAddressByCep()" />
+            <input id="cep" type="text" inputmode="numeric" maxlength="10" placeholder="00000-000" [(ngModel)]="cep"
+              name="cep" required autocomplete="postal-code" (input)="typeCep($event)" (blur)="fetchAddressByCep()" />
+            <small role="status">{{ lookingUp ? 'Buscando o endereço…' : '' }}</small>
           </label>
           <label class="s4">Rua
-            <input type="text" maxlength="120" [(ngModel)]="address" name="address" [readonly]="!streetMissing" />
+            <input type="text" maxlength="120" [(ngModel)]="address" name="address" [readonly]="!streetMissing && !typeAddress" />
           </label>
           <label class="s2">Bairro
-            <input type="text" maxlength="80" [(ngModel)]="neighborhood" name="neighborhood" [readonly]="!neighborhoodMissing" />
+            <input type="text" maxlength="80" [(ngModel)]="neighborhood" name="neighborhood" [readonly]="!neighborhoodMissing && !typeAddress" />
           </label>
           <label class="s3">Cidade
-            <input type="text" [(ngModel)]="city" name="city" readonly />
+            <input type="text" maxlength="80" [(ngModel)]="city" name="city" [readonly]="!typeAddress" />
           </label>
           <label class="s1">UF
-            <input type="text" [(ngModel)]="state" name="state" readonly />
+            <input type="text" maxlength="2" [(ngModel)]="state" name="state" [readonly]="!typeAddress" />
           </label>
           <label class="s2">Número
-            <input type="text" maxlength="10" [(ngModel)]="number" name="number" required />
+            <input id="numero" type="text" maxlength="10" [(ngModel)]="number" name="number" required />
           </label>
           <label class="s4">Complemento (opcional)
             <input type="text" maxlength="80" [(ngModel)]="complement" name="complement" placeholder="Apartamento, bloco, referência" />
@@ -102,7 +107,7 @@
               consultado no ViaCEP, e rua, número e complemento não são enviados.</p>
           }
           <div class="actions">
-            <button type="submit" class="btn btn-red" [disabled]="isLoading || !addressForm.form.valid">
+            <button type="submit" class="btn btn-red" [disabled]="isLoading">
               Confirmar compra
             </button>
             <button type="button" class="btn btn-plain" (click)="showAddressForm = false">Voltar</button>
@@ -111,7 +116,7 @@
       }
     </div>
 
-    <aside class="summary" aria-label="Resumo da compra">
+    <aside class="summary" [class.still]="showAddressForm" aria-label="Resumo da compra">
       <p>{{ items.length }} {{ items.length === 1 ? 'produto' : 'produtos' }}</p>
       <p class="total" [appBump]="getTotalAmount()">R$ {{ formatMoney(getTotalAmount()) }}</p>
       @if (!showAddressForm) {

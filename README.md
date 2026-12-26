@@ -56,6 +56,7 @@ Toda a persistência dos produtos é feita através de uma **API interna própri
 ### Funcionalidades
 
 - ✅ Cadastro de produto (nome, preço, quantidade)
+- ✅ Lista de 24 produtos com preço de exemplo: um toque coloca no carrinho, outro toque soma uma unidade
 - ✅ Listagem de produtos vindos da API
 - ✅ Edição inline de produtos (nome, preço e quantidade)
 - ✅ Exclusão de produtos
@@ -64,7 +65,7 @@ Toda a persistência dos produtos é feita através de uma **API interna própri
 - ✅ Bloqueio de produtos duplicados (comparação normalizada, ignorando acentos e maiúsculas/minúsculas)
 - ✅ Parser de preço tolerante a formatos `1.234,56` / `1234.56` / `1234,56`
 - ✅ Fluxo de finalização de compra com formulário de endereço
-- ✅ Busca automática de endereço por CEP (integração com ViaCEP)
+- ✅ Busca automática de endereço por CEP (integração com ViaCEP), assim que o 8º dígito é digitado; se a busca falhar, o endereço pode ser digitado
 - ✅ Mensagens de erro amigáveis em caso de falha na API
 - ✅ Interface animada (hero, parallax, revelação ao rolar, faixa contínua, seções fixas e transição de imagem), que segue o `prefers-reduced-motion` do sistema e tem um botão para ligar ou pausar
 - ✅ Seção sobre o projeto, com os problemas resolvidos e as tecnologias
@@ -263,6 +264,7 @@ All product persistence goes through a **custom internal API** (a separate backe
 ### Features
 
 - ✅ Product creation (name, price, quantity)
+- ✅ 24 ready-to-pick products with example prices: one tap adds to the cart, another adds one more unit
 - ✅ Product listing fetched from the API
 - ✅ Inline product editing (name, price and quantity)
 - ✅ Product deletion
@@ -271,7 +273,7 @@ All product persistence goes through a **custom internal API** (a separate backe
 - ✅ Duplicate-product guard (accent- and case-insensitive comparison)
 - ✅ Price parser tolerant of `1.234,56` / `1234.56` / `1234,56` formats
 - ✅ Checkout flow with delivery address form
-- ✅ Automatic address lookup by ZIP code (ViaCEP integration)
+- ✅ Automatic address lookup by ZIP code (ViaCEP integration) as soon as the 8th digit is typed; if the lookup fails, the address can be typed
 - ✅ Friendly error messages on API failures
 
 ### Project structure

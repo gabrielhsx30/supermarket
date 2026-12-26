@@ -44,6 +44,11 @@ input[readonly] {
   background: #eef0f7;
 }
 
+.hint {
+  margin: -0.75rem 0 1.5rem;
+  font-size: 1.05rem;
+}
+
 .add {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr auto;
@@ -194,8 +199,16 @@ h3 {
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 1rem;
   margin-top: 3.5rem;
-  scroll-margin-top: 2rem;
+  scroll-margin-top: calc(var(--nav) + 1rem);
   animation: rise 0.5s var(--ease);
+}
+
+label small {
+  font-weight: 500;
+}
+
+label small:empty {
+  display: none;
 }
 
 .address h2,
@@ -295,6 +308,11 @@ h3 {
     grid-template-columns: 1fr auto;
     align-items: center;
     padding: 0.8rem 1rem;
+  }
+
+  /* Stuck to the bottom, it would cover the address fields */
+  .summary.still {
+    position: static;
   }
 
   /* Clears the summary bar, which sticks to the bottom on small screens */
