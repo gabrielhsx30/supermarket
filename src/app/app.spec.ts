@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { App } from './app';
+import { CATALOG, normalizeName } from './catalog';
 import { VmItem } from './models/vm-item.model';
 
 const API = 'https://localhost:7256/api/Supermarket';
@@ -129,11 +130,44 @@ describe('App', () => {
     expect(el().querySelector('.product .foot')!.textContent).toContain('R$ 20,00');
   });
 
-  it('starts an entry with the product picked from the marquee', async () => {
-    el().querySelector<HTMLButtonElement>('app-marquee button')!.click();
-    await render();
-    expect(el().querySelector<HTMLInputElement>('.add input')!.value).toBe('Arroz');
-    expect(document.activeElement?.id).toBe('price');
+  describe('picking from the catalog', () => {
+    const milk = { name: 'Leite 1L', price: 5.49 };
+
+    for (const place of ['app-marquee', 'app-shelf']) {
+      it(`adds the product already priced from ${place}`, () => {
+        el().querySelector<HTMLButtonElement>(`${place} button`)!.click();
+        const req = http.expectOne(`${API}/AddItem`);
+        expect(req.request.body).toEqual({ name: 'Arroz 5kg', amount: 27.9, quantity: 1 });
+        req.flush({});
+        flushList([...app.items, { id: 3, name: 'Arroz 5kg', amount: 27.9, quantity: 1 }]);
+        expect(app.getTotalAmount()).toBeCloseTo(52.9);
+      });
+    }
+
+    it('adds units, not rows, when tapped twice before the first answer', () => {
+      app.pick(milk);
+      app.pick(milk);
+      http.expectOne(`${API}/AddItem`).flush({});
+      flushList([{ id: 3, name: 'Leite 1L', amount: 5.49, quantity: 1 }]);
+      const req = http.expectOne(`${API}/UpdateItem`);
+      expect(req.request.body).toEqual({ id: 3, name: 'Leite 1L', amount: 5.49, quantity: 2 });
+      req.flush({});
+      flushList([{ id: 3, name: 'Leite 1L', amount: 5.49, quantity: 2 }]);
+      expect(app.getTotalAmount()).toBeCloseTo(10.98);
+    });
+
+    it('forgets the waiting taps when the API fails', () => {
+      app.pick(milk);
+      app.pick(milk);
+      http.expectOne(`${API}/AddItem`).flush(null, { status: 500, statusText: 'x' });
+      expect(app.isLoading).toBeFalse();
+      expect(app.toasts[0].success).toBeFalse();
+    });
+
+    it('has a unique name and a price above zero for every product', () => {
+      expect(new Set(CATALOG.map((p) => normalizeName(p.name))).size).toBe(CATALOG.length);
+      expect(CATALOG.every((p) => p.price > 0)).toBeTrue();
+    });
   });
 
   it('lets the visitor turn the animations off and back on, and remembers it', async () => {
@@ -168,11 +202,55 @@ describe('App', () => {
 
     async function lookup(cep: string, body: object): Promise<void> {
       type(el().querySelector<HTMLInputElement>('#cep')!, cep);
-      const done = app.fetchAddressByCep();
       http.expectOne(viaCep(cep)).flush(body);
-      await done;
+      await render();
       await render();
     }
+
+    it('looks up the address on the 8th digit, once, and formats the CEP', async () => {
+      const cep = el().querySelector<HTMLInputElement>('#cep')!;
+      type(cep, '0100100');
+      http.expectNone(() => true);
+      type(cep, '01.001-000');
+      cep.dispatchEvent(new Event('blur'));
+      http.expectOne(viaCep('01001000')).flush(full);
+      await render();
+      expect(app.cep).toBe('01001-000');
+      expect(app.city).toBe('São Paulo');
+    });
+
+    it('lets the whole address be typed when the lookup is down', async () => {
+      type(el().querySelector<HTMLInputElement>('#cep')!, '01001000');
+      for (let attempt = 0; attempt < 2; attempt++) {
+        http.expectOne(viaCep('01001000')).error(new ProgressEvent('error'));
+      }
+      await render();
+      await render();
+      for (const [name, value] of [['address', 'Rua A'], ['city', 'São Paulo'], ['state', 'sp'], ['number', '1']]) {
+        const input = el().querySelector<HTMLInputElement>(`.address input[name="${name}"]`)!;
+        expect(input.readOnly).toBeFalse();
+        type(input, value);
+      }
+      app.confirmPurchase();
+      expect(app.state).toBe('SP');
+      for (const id of [1, 2]) http.expectOne(`${API}/DeleteItem?idItem=${id}`).flush({});
+      flushList([]);
+      expect(app.toasts[0].success).toBeTrue();
+    });
+
+    it('tries the lookup again when the connection drops', async () => {
+      type(el().querySelector<HTMLInputElement>('#cep')!, '01001000');
+      http.expectOne(viaCep('01001000')).error(new ProgressEvent('error'));
+      http.expectOne(viaCep('01001000')).flush(full);
+      await render();
+      expect(app.city).toBe('São Paulo');
+      expect(app.typeAddress).toBeFalse();
+    });
+
+    it('explains what is missing instead of locking the button', () => {
+      app.confirmPurchase();
+      expect(app.toasts[0].text).toBe('Informe um CEP válido.');
+    });
 
     it('leaves a single way to confirm while the address is open', async () => {
       expect(el().querySelector('.summary button')).toBeNull();

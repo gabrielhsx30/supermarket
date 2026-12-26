@@ -48,7 +48,7 @@ export class Project {
     },
     {
       title: 'CEP que vale para a cidade toda',
-      text: 'O endereço vem do ViaCEP. Quando o CEP não traz a rua, o campo é liberado para digitar.',
+      text: 'O endereço vem do ViaCEP. Quando o CEP não traz a rua, ou a busca sai do ar, os campos são liberados para digitar.',
     },
     {
       title: 'Pedido salvo com o mínimo',

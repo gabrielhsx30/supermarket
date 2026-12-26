@@ -1,6 +1,8 @@
 import { Component, output } from '@angular/core';
 
-/** Endless strip of common products. Picking one starts a new cart entry. */
+import { CATALOG, Product, formatMoney } from '../catalog';
+
+/** Endless strip of products. Picking one puts it in the cart. */
 @Component({
   selector: 'app-marquee',
   template: `
@@ -8,10 +10,10 @@ import { Component, output } from '@angular/core';
       <!-- The second copy only makes the loop seamless, so it is hidden from assistive tech -->
       @for (copy of [0, 1]; track copy) {
         <ul [attr.aria-hidden]="copy ? true : null" [attr.aria-label]="copy ? null : 'Sugestões de produtos'">
-          @for (name of names; track name) {
+          @for (product of catalog; track product.name) {
             <li>
-              <button type="button" [tabIndex]="copy ? -1 : 0" (click)="pick.emit(name)">
-                <i class="fa-solid fa-plus" aria-hidden="true"></i>{{ name }}
+              <button type="button" [tabIndex]="copy ? -1 : 0" (click)="pick.emit(product)">
+                <i class="fa-solid fa-plus" aria-hidden="true"></i>{{ product.name }} <small>R$ {{ formatMoney(product.price) }}</small>
               </button>
             </li>
           }
@@ -22,9 +24,7 @@ import { Component, output } from '@angular/core';
   styleUrl: './marquee.css',
 })
 export class Marquee {
-  readonly pick = output<string>();
-  readonly names = [
-    'Arroz', 'Feijão', 'Café', 'Leite', 'Pão francês', 'Banana', 'Tomate', 'Queijo minas',
-    'Ovos', 'Farinha de mandioca', 'Laranja', 'Couve', 'Macarrão', 'Azeite',
-  ];
+  readonly pick = output<Product>();
+  readonly catalog = CATALOG;
+  readonly formatMoney = formatMoney;
 }
