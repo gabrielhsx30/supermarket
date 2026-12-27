@@ -94,3 +94,26 @@ a:hover {
     margin-right: auto;
   }
 }
+
+@media (max-width: 389px) {
+  nav {
+    gap: 0;
+    font-size: 0.875rem;
+  }
+
+  a {
+    padding-inline: 0.3rem;
+  }
+
+  .motion {
+    margin-left: 0.25rem;
+    padding-inline: 0.8rem;
+  }
+}
+
+@media (max-width: 339px) {
+  /* The footer is one scroll away, and there is no room for every link */
+  a[href='#contato'] {
+    display: none;
+  }
+}
