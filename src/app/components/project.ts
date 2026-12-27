@@ -10,7 +10,7 @@ import { Reveal } from '../motion/reveal';
       <div>
         <h2 appReveal>Por trás do balcão</h2>
         <p class="intro" appReveal>
-          Um carrinho de compras parece simples até alguém digitar o preço de outro jeito ou a
+          Um carrinho de compras parece simples até alguém tocar duas vezes no mesmo produto ou a
           internet cair no meio do pagamento. Estes foram os problemas que valeu a pena resolver.
         </p>
         <dl>
@@ -39,8 +39,8 @@ import { Reveal } from '../motion/reveal';
 export class Project {
   readonly solved = [
     {
-      title: 'Preço do jeito que vier',
-      text: 'R$ 5,49, 1.234,56 ou 1,234.56: o campo entende os formatos brasileiro e americano e recusa o que não é preço.',
+      title: 'Preço que não se digita',
+      text: 'Cada produto entra no carrinho com o preço da lista. A busca acha o item mesmo sem acento.',
     },
     {
       title: 'Compra que falha no meio',

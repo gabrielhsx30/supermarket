@@ -32,16 +32,10 @@ export class App implements OnInit {
   private readonly motion = inject(Motion);
   readonly orders = inject(Orders);
 
-  name = '';
-  price: number | null = 0;
-  priceString = '';
-  quantity: number | null = 1;
   items: VmItem[] = [];
-  /** Copy of the row being edited, so the list only changes after saving. */
-  draft: VmItem | null = null;
   isLoading = false;
-  /** Products tapped while another call was running. */
-  private picked: Product[] = [];
+  /** Units to add or take, waiting for the call that is running. */
+  private changes: { product: Product; units: number }[] = [];
   /** Holds at most one message; a new object restarts its animation. */
   toasts: { text: string; success: boolean }[] = [];
 
@@ -70,25 +64,6 @@ export class App implements OnInit {
     this.loadItems();
   }
 
-  /** ---------- FORMATTING ---------- */
-  formatPrice(): void {
-    this.price = this.parsePriceFromString(this.priceString);
-  }
-
-  private parsePriceFromString(raw: string): number | null {
-    let s = (raw ?? '').replace(/R\$|\s/g, '');
-    // "1.234" and "1.234.567" use the dot as the pt-BR thousands separator
-    if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(s)) {
-      s = s.replace(/\./g, '');
-    } else if (s.includes(',') && s.includes('.')) {
-      // With both separators, the last one marks the decimals
-      const thousands = s.lastIndexOf(',') > s.lastIndexOf('.') ? '.' : ',';
-      s = s.split(thousands).join('');
-    }
-    s = s.replace(',', '.');
-    return /^(\d+\.?\d*|\.\d+)$/.test(s) ? Number.parseFloat(s) : null;
-  }
-
   readonly formatMoney = formatMoney;
 
   /** ---------- LOAD ITEMS ---------- */
@@ -99,43 +74,39 @@ export class App implements OnInit {
         this.items = (res?.data ?? []) as VmItem[];
         if (this.items.length === 0) this.showAddressForm = false;
         this.isLoading = false;
-        this.addNextPicked();
+        this.applyNextChange();
       },
       error: (err) => this.fail('Não foi possível carregar o carrinho. Tente de novo em instantes.', err),
     });
   }
 
-  /** ---------- ADD PRODUCT ---------- */
-  addProduct(): void {
-    if (this.isLoading) return;
-    this.price = this.parsePriceFromString(this.priceString);
-    const payload = this.buildPayload(this.name, this.price, this.quantity);
-    if (!payload) return;
-
-    this.isLoading = true;
-    this.supermarket.addItem(payload).subscribe({
-      next: () => {
-        this.resetForm();
-        this.loadItems();
-      },
-      error: (err) => this.fail('Não foi possível adicionar o produto. Tente de novo.', err),
-    });
+  /** ---------- CHANGE THE CART ---------- */
+  /** Puts one unit of a catalog product in the cart, always at the catalog price. */
+  pick(product: Product): void {
+    this.changes.push({ product, units: 1 });
+    this.applyNextChange();
   }
 
-  /** Puts one unit of a catalog product in the cart, already priced. */
-  pick(product: Product): void {
-    this.picked.push(product);
-    this.addNextPicked();
+  changeQuantity(item: VmItem, units: 1 | -1): void {
+    this.changes.push({ product: { name: item.name, price: item.amount }, units });
+    this.applyNextChange();
   }
 
   /** One at a time, so tapping twice quickly adds two units instead of two rows. */
-  private addNextPicked(): void {
+  private applyNextChange(): void {
     if (this.isLoading) return;
-    const product = this.picked.shift();
-    if (!product) return;
+    const change = this.changes.shift();
+    if (!change) return;
 
+    const { product, units } = change;
     const name = normalizeName(product.name);
     const current = this.items.find((item) => normalizeName(item.name ?? '') === name);
+    const quantity = (current?.quantity ?? 0) + units;
+    // Taking the last unit out is what the delete button is for
+    if (quantity < 1) {
+      this.applyNextChange();
+      return;
+    }
 
     this.isLoading = true;
     const call = current?.id
@@ -143,42 +114,15 @@ export class App implements OnInit {
           id: current.id,
           name: current.name,
           amount: current.amount,
-          quantity: current.quantity + 1,
+          quantity,
         })
-      : this.supermarket.addItem({ name: product.name, amount: product.price, quantity: 1 });
+      : this.supermarket.addItem({ name: product.name, amount: product.price, quantity });
     call.subscribe({
       next: () => {
-        // An open edit of this product would save the old quantity back
-        if (current && this.draft && this.draft.id === current.id) this.draft.quantity = current.quantity + 1;
-        this.notify(`${product.name} no carrinho.`, true);
+        if (units > 0) this.notify(`${product.name} no carrinho.`, true);
         this.loadItems();
       },
-      error: (err) => this.fail('Não foi possível adicionar o produto. Tente de novo.', err),
-    });
-  }
-
-  /** ---------- EDIT PRODUCT ---------- */
-  editProduct(item: VmItem): void {
-    this.draft = { ...item };
-  }
-
-  cancelEdit(): void {
-    this.draft = null;
-  }
-
-  saveEdit(item: VmItem): void {
-    if (this.isLoading || !this.draft || !item.id) return;
-    const { name, amount, quantity } = this.draft;
-    const payload = this.buildPayload(name, amount, quantity, item.id);
-    if (!payload) return;
-
-    this.isLoading = true;
-    this.supermarket.updateItem({ id: item.id, ...payload }).subscribe({
-      next: () => {
-        this.cancelEdit();
-        this.loadItems();
-      },
-      error: (err) => this.fail('Não foi possível salvar as alterações. Tente de novo.', err),
+      error: (err) => this.fail('Não foi possível atualizar o carrinho. Tente de novo.', err),
     });
   }
 
@@ -189,7 +133,6 @@ export class App implements OnInit {
     this.isLoading = true;
     this.supermarket.deleteItem(id).subscribe({
       next: () => {
-        if (this.draft?.id === id) this.cancelEdit();
         this.loadItems();
       },
       error: (err) => this.fail('Não foi possível excluir o produto. Tente de novo.', err),
@@ -251,7 +194,6 @@ export class App implements OnInit {
         )
       )
     ).subscribe((results) => {
-      this.cancelEdit();
       if (results.includes(false)) {
         this.restoreItems(cart.filter((_, i) => results[i]));
         return;
@@ -259,7 +201,6 @@ export class App implements OnInit {
       this.orders.save(cart, this.city, this.state).subscribe({
         next: (code) => {
           this.loadItems();
-          this.resetForm();
           this.resetAddress();
           this.goTo('carrinho');
           const done = code ? `Pedido ${code} salvo!` : 'Compra finalizada!';
@@ -331,14 +272,7 @@ export class App implements OnInit {
     this.toasts = [{ text, success }];
   }
 
-  /** ---------- FORM HELPERS ---------- */
-  resetForm(): void {
-    this.name = '';
-    this.price = null;
-    this.priceString = '';
-    this.quantity = 1;
-  }
-
+  /** ---------- CART HELPERS ---------- */
   trackById(index: number, item: VmItem): number {
     return item.id ?? index;
   }
@@ -347,59 +281,18 @@ export class App implements OnInit {
     return (item.amount ?? 0) * (item.quantity ?? 0);
   }
 
+  /** Units, not rows: two of the same product count as two. */
+  getItemCount(): number {
+    return this.items.reduce((sum, item) => sum + (item.quantity ?? 0), 0);
+  }
+
   getTotalAmount(): number {
     return this.items.reduce((sum, p) => sum + this.getSubtotal(p), 0);
   }
 
-  private validateForm(name: string, price: number | null, qty: number | null): string[] {
-    const errors: string[] = [];
-    if (!name) errors.push('Informe o nome do produto.');
-    if (price == null || !Number.isFinite(price) || price <= 0) {
-      errors.push('Informe um preço maior que zero.');
-    }
-    if (qty == null || !Number.isFinite(qty) || !Number.isInteger(qty) || qty <= 0) {
-      errors.push('Informe uma quantidade inteira maior que zero.');
-    }
-    return errors;
-  }
-
-  private buildPayload(
-    name: string,
-    price: number | null,
-    qty: number | null,
-    ignoreId?: number
-  ): VmItem | null {
-    const nameOriginal = (name ?? '').trim();
-
-    const errors = this.validateForm(nameOriginal, price, qty);
-    if (errors.length) {
-      this.notify(errors[0]);
-      return null;
-    }
-
-    const currentName = normalizeName(nameOriginal);
-
-    const isDuplicate = this.items.some(
-      (item) => normalizeName(item.name ?? '') === currentName && (ignoreId === undefined || item.id !== ignoreId)
-    );
-
-    if (isDuplicate) {
-      this.notify('Esse produto já está no carrinho.');
-      return null;
-    }
-
-    const formattedName = nameOriginal.charAt(0).toUpperCase() + nameOriginal.slice(1);
-
-    return {
-      name: formattedName,
-      amount: price!,
-      quantity: qty!,
-    };
-  }
-
   private fail(message: string, err?: unknown): void {
     this.isLoading = false;
-    this.picked = [];
+    this.changes = [];
     console.error(message, err);
     this.notify(message);
   }

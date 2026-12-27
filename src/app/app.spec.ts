@@ -51,83 +51,68 @@ describe('App', () => {
 
   afterEach(() => http.verify());
 
-  describe('editing', () => {
-    async function startEdit(): Promise<HTMLInputElement[]> {
-      el().querySelector<HTMLButtonElement>('.edit-btn')!.click();
-      await render();
-      return Array.from(el().querySelectorAll<HTMLInputElement>('.product input'));
-    }
+  describe('changing the quantity in the cart', () => {
+    const buttons = () => el().querySelectorAll<HTMLButtonElement>('.product .foot button');
 
-    it('sends the values typed in the row', async () => {
-      const [name, amount, quantity] = await startEdit();
-      type(name, 'Arroz integral');
-      type(amount, '12.5');
-      type(quantity, '3');
-      el().querySelector<HTMLButtonElement>('.edit [type=submit]')!.click();
-
+    it('adds a unit and keeps the price', () => {
+      buttons()[1].click();
       const req = http.expectOne(`${API}/UpdateItem`);
-      expect(req.request.body).toEqual({ id: 1, name: 'Arroz integral', amount: 12.5, quantity: 3 });
+      expect(req.request.body).toEqual({ id: 1, name: 'Arroz', amount: 10, quantity: 3 });
       req.flush({});
       flushList([]);
     });
 
-    it('does not touch the list or the "add" form until saved', async () => {
-      const [name] = await startEdit();
-      type(name, 'Outro');
-      expect(app.items[0].name).toBe('Arroz');
-      expect(app.name).toBe('');
-    });
-
-    it('can be cancelled', async () => {
-      await startEdit();
-      el().querySelector<HTMLButtonElement>('.edit .btn-plain')!.click();
-      await render();
-      expect(el().querySelectorAll('.product input').length).toBe(0);
-    });
-
-    it('rejects renaming to another existing product', async () => {
-      const [name] = await startEdit();
-      type(name, 'feijao');
-      app.saveEdit(app.items[0]);
+    it('never goes below one, however fast the taps are', () => {
+      app.changeQuantity(app.items[0], -1);
+      app.changeQuantity(app.items[0], -1);
+      const req = http.expectOne(`${API}/UpdateItem`);
+      expect(req.request.body.quantity).toBe(1);
+      req.flush({});
+      flushList([{ id: 1, name: 'Arroz', amount: 10, quantity: 1 }]);
       http.expectNone(`${API}/UpdateItem`);
-      expect(app.toasts.length).toBe(1);
+      expect(app.isLoading).toBeFalse();
+    });
+
+    it('leaves no field where a price could be typed', () => {
+      expect(el().querySelectorAll('main input').length).toBe(1);
+      expect(el().querySelector('main input')!.getAttribute('type')).toBe('search');
     });
   });
 
-  const prices: [string, number | null][] = [
-    ['1.234,56', 1234.56],
-    ['1,234.56', 1234.56],
-    ['1234.56', 1234.56],
-    ['1234,56', 1234.56],
-    ['1.234', 1234],
-    ['1.234.567', 1234567],
-    ['R$ 9,90', 9.9],
-    ['0.500', 0.5],
-    ['-5', null],
-    ['1,2,3', null],
-    ['abc', null],
-  ];
-  prices.forEach(([raw, expected]) =>
-    it(`parses the price "${raw}" as ${expected}`, () => {
-      app.priceString = raw;
-      app.formatPrice();
-      expect(app.price).toBe(expected);
-    }),
-  );
+  describe('searching', () => {
+    const names = () => Array.from(el().querySelectorAll('app-shelf .name'), (n) => n.textContent);
 
-  it('stays loading until the list is refreshed and restores the default quantity', () => {
-    app.name = 'Café';
-    app.priceString = '20,00';
-    app.addProduct();
-    http.expectOne(`${API}/AddItem`).flush({});
-    expect(app.isLoading).toBeTrue();
-    flushList([]);
-    expect(app.isLoading).toBeFalse();
-    expect(app.quantity).toBe(1);
+    async function search(text: string): Promise<void> {
+      type(el().querySelector<HTMLInputElement>('app-shelf input')!, text);
+      await render();
+    }
+
+    it('shows the matches, even without accents and beyond the first products', async () => {
+      await search('ACUCAR ');
+      expect(names()).toEqual(['Açúcar 1kg']);
+      await search('500g ma');
+      expect(names()).toEqual(['Macarrão 500g']);
+    });
+
+    it('says when nothing matches and brings the list back when cleared', async () => {
+      await search('xyz');
+      expect(names()).toEqual([]);
+      expect(el().querySelector('app-shelf')!.textContent).toContain('Nenhum produto encontrado');
+      await search('');
+      expect(names().length).toBe(12);
+    });
+  });
+
+  it('shows the units in the cart icon, which leads to the cart', () => {
+    const icon = el().querySelector<HTMLAnchorElement>('app-nav .cart')!;
+    expect(icon.textContent!.trim()).toBe('3');
+    const scroll = spyOn(el().querySelector('#carrinho')!, 'scrollIntoView');
+    icon.click();
+    expect(scroll).toHaveBeenCalled();
   });
 
   it('shows the subtotal of each product', () => {
-    expect(el().querySelector('.product .foot')!.textContent).toContain('R$ 20,00');
+    expect(el().querySelector('.product')!.textContent).toContain('R$ 20,00');
   });
 
   describe('picking from the catalog', () => {

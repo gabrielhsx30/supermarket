@@ -1,80 +1,53 @@
-<app-nav (go)="goTo($event)" />
+<app-nav [count]="getItemCount()" (go)="goTo($event)" />
 
-<app-hero [total]="formatMoney(getTotalAmount())" (start)="goTo('carrinho')" />
+<app-hero [total]="formatMoney(getTotalAmount())" (start)="goTo('produtos')" />
 
 <main>
   <app-marquee (pick)="pick($event)" />
 
-  <section id="carrinho" class="cart">
+  <section id="produtos" class="cart">
     <div class="list">
       <h2 appReveal>Escolha os produtos</h2>
       <p class="hint">Toque para adicionar. Os preços são exemplos.</p>
       <app-shelf [items]="items" (pick)="pick($event)" />
 
-      <h2 appReveal>Seu carrinho</h2>
-      <p class="hint">Não achou na lista? Digite o produto e o preço.</p>
+      <div id="carrinho">
+        <h2 appReveal>Seu carrinho</h2>
 
-      <form class="add" appReveal (ngSubmit)="addProduct()">
-        <label class="wide">Produto
-          <input type="text" required placeholder="Ex.: Arroz 5kg" maxlength="80" [(ngModel)]="name" name="name" />
-        </label>
-        <label>Preço
-          <input id="price" type="text" inputmode="decimal" required placeholder="R$ 0,00" maxlength="20" [(ngModel)]="priceString"
-            name="price" (input)="formatPrice()" />
-        </label>
-        <label>Quantidade
-          <input type="number" required [(ngModel)]="quantity" name="quantity" min="1" step="1" />
-        </label>
-        <button type="submit" class="btn btn-red" [disabled]="isLoading">
-          <i class="fa-solid fa-plus" aria-hidden="true"></i> Adicionar
-        </button>
-      </form>
-
-      @if (items.length > 0) {
-        <ul class="products">
-          @for (item of items; track trackById($index, item)) {
-            <li class="product" appReveal [style.--delay]="($index % 3) * 0.08 + 's'" animate.leave="leaving"
-              [class.editing]="draft?.id === item.id">
-              @if (draft?.id === item.id) {
-                <form class="edit" (ngSubmit)="saveEdit(item)">
-                  <label>Produto
-                    <input maxlength="80" [(ngModel)]="draft!.name" name="editName" />
-                  </label>
-                  <label>Preço (R$)
-                    <input [(ngModel)]="draft!.amount" name="editAmount" type="number" step="0.01" min="0" />
-                  </label>
-                  <label>Quantidade
-                    <input [(ngModel)]="draft!.quantity" name="editQuantity" type="number" min="1" />
-                  </label>
-                  <div class="actions">
-                    <button type="submit" class="btn btn-red" [disabled]="isLoading">Salvar</button>
-                    <button type="button" class="btn btn-plain" (click)="cancelEdit()">Cancelar</button>
-                  </div>
-                </form>
-              } @else {
+        @if (items.length > 0) {
+          <ul class="products">
+            @for (item of items; track trackById($index, item)) {
+              <li class="product" appReveal [style.--delay]="($index % 3) * 0.08 + 's'" animate.leave="leaving">
                 <h3>{{ item.name }}</h3>
                 <p class="price">
                   <small>R$</small>{{ formatMoney(item.amount).split(',')[0]
                   }}<sup>,{{ formatMoney(item.amount).split(',')[1] }}</sup>
                 </p>
                 <div class="foot">
-                  <p>{{ item.quantity }} un. <strong>R$ {{ formatMoney(getSubtotal(item)) }}</strong></p>
-                  <button type="button" class="icon edit-btn" [attr.aria-label]="'Editar ' + item.name"
-                    (click)="editProduct(item)">
-                    <i class="fa-solid fa-pen" aria-hidden="true"></i>
-                  </button>
+                  <p>
+                    <button type="button" class="icon" [attr.aria-label]="'Tirar uma unidade de ' + item.name"
+                      [disabled]="item.quantity <= 1" (click)="changeQuantity(item, -1)">
+                      <i class="fa-solid fa-minus" aria-hidden="true"></i>
+                    </button>
+                    <span class="quantity" aria-live="polite">{{ item.quantity }}</span>
+                    <button type="button" class="icon" [attr.aria-label]="'Colocar mais uma unidade de ' + item.name"
+                      (click)="changeQuantity(item, 1)">
+                      <i class="fa-solid fa-plus" aria-hidden="true"></i>
+                    </button>
+                  </p>
                   <button type="button" class="icon delete-btn" [attr.aria-label]="'Excluir ' + item.name"
                     [disabled]="isLoading" (click)="deleteProduct(item.id!)">
                     <i class="fa-solid fa-trash" aria-hidden="true"></i>
                   </button>
                 </div>
-              }
-            </li>
-          }
-        </ul>
-      } @else if (!isLoading) {
-        <p class="empty">O carrinho está vazio. Toque em um produto da lista acima para começar.</p>
-      }
+                <p>Subtotal <strong>R$ {{ formatMoney(getSubtotal(item)) }}</strong></p>
+              </li>
+            }
+          </ul>
+        } @else if (!isLoading) {
+          <p class="empty">O carrinho está vazio. Toque em um produto da lista acima para começar.</p>
+        }
+      </div>
 
       @if (showAddressForm) {
         <form id="entrega" class="address" (ngSubmit)="confirmPurchase()">
@@ -117,7 +90,7 @@
     </div>
 
     <aside class="summary" [class.still]="showAddressForm" aria-label="Resumo da compra">
-      <p>{{ items.length }} {{ items.length === 1 ? 'produto' : 'produtos' }}</p>
+      <p>{{ getItemCount() }} {{ getItemCount() === 1 ? 'item' : 'itens' }}</p>
       <p class="total" [appBump]="getTotalAmount()">R$ {{ formatMoney(getTotalAmount()) }}</p>
       @if (!showAddressForm) {
         <button type="button" class="btn btn-yellow" [disabled]="items.length === 0" (click)="finishPurchase()">
