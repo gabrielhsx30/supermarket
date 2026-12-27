@@ -12,7 +12,7 @@
 
 ### Visão geral
 
-Este repositório contém o **frontend** de um sistema de carrinho de supermercado. A aplicação permite cadastrar, listar, editar e excluir produtos, calcular o total da compra e finalizar o pedido preenchendo um endereço de entrega (com busca automática por CEP).
+Este repositório contém o **frontend** de um sistema de carrinho de supermercado. A aplicação permite buscar produtos, montar o carrinho, mudar quantidades e excluir itens, calcular o total da compra e finalizar o pedido preenchendo um endereço de entrega (com busca automática por CEP).
 
 Toda a persistência dos produtos é feita através de uma **API interna própria** (backend separado, não incluído neste repositório), consumida via `HttpClient` do Angular. O preenchimento de endereço utiliza a **API pública ViaCEP**.
 
@@ -48,22 +48,19 @@ Toda a persistência dos produtos é feita através de uma **API interna própri
 └───────────────────────────┘
 ```
 
-- **`App` (`src/app/app.ts`)**: componente raiz (standalone), concentra o estado da tela (lista de produtos, formulário, edição, checkout).
+- **`App` (`src/app/app.ts`)**: componente raiz (standalone), concentra o estado da tela (carrinho e checkout).
 - **`Supermarket` (`src/app/services/supermarket.ts`)**: serviço injetável responsável por toda a comunicação com a API interna.
 - **`VmItem` / `VmResult` (`src/app/models`)**: modelos que espelham o contrato de request/response da API.
 - **ViaCEP**: consumido diretamente no componente (`fetchAddressByCep`) para preencher automaticamente rua, bairro, cidade e UF a partir do CEP informado.
 
 ### Funcionalidades
 
-- ✅ Cadastro de produto (nome, preço, quantidade)
+- ✅ Busca de produtos que ignora acentos e maiúsculas
 - ✅ Lista de 24 produtos com preço de exemplo: um toque coloca no carrinho, outro toque soma uma unidade
 - ✅ Listagem de produtos vindos da API
-- ✅ Edição inline de produtos (nome, preço e quantidade)
+- ✅ Quantidade ajustada no carrinho com botões de − e +; o preço é sempre o da lista
 - ✅ Exclusão de produtos
 - ✅ Cálculo automático de subtotal por item e total do carrinho
-- ✅ Validação de formulário (nome obrigatório, preço > 0, quantidade inteira > 0)
-- ✅ Bloqueio de produtos duplicados (comparação normalizada, ignorando acentos e maiúsculas/minúsculas)
-- ✅ Parser de preço tolerante a formatos `1.234,56` / `1234.56` / `1234,56`
 - ✅ Fluxo de finalização de compra com formulário de endereço
 - ✅ Busca automática de endereço por CEP (integração com ViaCEP), assim que o 8º dígito é digitado; se a busca falhar, o endereço pode ser digitado
 - ✅ Mensagens de erro amigáveis em caso de falha na API
@@ -220,7 +217,7 @@ Executa os testes unitários com Karma + Jasmine.
 
 ### Overview
 
-This repository holds the **frontend** of a supermarket shopping-cart application. It allows creating, listing, editing and deleting products, calculating the cart total, and completing a purchase by filling in a delivery address (with automatic lookup by ZIP code).
+This repository holds the **frontend** of a supermarket shopping-cart application. It allows searching products, filling the cart, changing quantities and removing items, calculating the cart total, and completing a purchase by filling in a delivery address (with automatic lookup by ZIP code).
 
 All product persistence goes through a **custom internal API** (a separate backend, not included in this repository), consumed via Angular's `HttpClient`. Address autofill is powered by the **public ViaCEP API**.
 
@@ -256,22 +253,19 @@ All product persistence goes through a **custom internal API** (a separate backe
 └───────────────────────────┘
 ```
 
-- **`App` (`src/app/app.ts`)**: root standalone component, holds the screen's state (product list, form, editing, checkout).
+- **`App` (`src/app/app.ts`)**: root standalone component, holds the screen's state (cart and checkout).
 - **`Supermarket` (`src/app/services/supermarket.ts`)**: injectable service responsible for all communication with the internal API.
 - **`VmItem` / `VmResult` (`src/app/models`)**: models mirroring the API's request/response contract.
 - **ViaCEP**: consumed directly in the component (`fetchAddressByCep`) to auto-fill street, neighborhood, city and state from a given ZIP code (CEP).
 
 ### Features
 
-- ✅ Product creation (name, price, quantity)
+- ✅ Accent- and case-insensitive product search
 - ✅ 24 ready-to-pick products with example prices: one tap adds to the cart, another adds one more unit
 - ✅ Product listing fetched from the API
-- ✅ Inline product editing (name, price and quantity)
+- ✅ Quantity changed in the cart with − and + buttons; the price always comes from the list
 - ✅ Product deletion
 - ✅ Automatic subtotal-per-item and cart total calculation
-- ✅ Form validation (required name, price > 0, integer quantity > 0)
-- ✅ Duplicate-product guard (accent- and case-insensitive comparison)
-- ✅ Price parser tolerant of `1.234,56` / `1234.56` / `1234,56` formats
 - ✅ Checkout flow with delivery address form
 - ✅ Automatic address lookup by ZIP code (ViaCEP integration) as soon as the 8th digit is typed; if the lookup fails, the address can be typed
 - ✅ Friendly error messages on API failures

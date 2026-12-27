@@ -1,14 +1,19 @@
-import { Component, inject, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
+import { Bump } from '../motion/bump';
 import { Motion } from '../motion/motion';
 
 @Component({
   selector: 'app-nav',
+  imports: [Bump],
   template: `
     <nav aria-label="Principal">
-      <a class="brand" href="#topo" (click)="open($event, 'topo')">
-        <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i> Supermarket
+      <a class="cart" href="#carrinho" (click)="open($event, 'carrinho')"
+        [attr.aria-label]="'Ver carrinho, itens: ' + count()">
+        <i class="fa-solid fa-cart-shopping" aria-hidden="true"></i>
+        <span class="count" [appBump]="count()">{{ count() }}</span>
       </a>
-      <a href="#carrinho" (click)="open($event, 'carrinho')">Carrinho</a>
+      <a class="brand" href="#topo" (click)="open($event, 'topo')">Supermarket</a>
+      <a href="#produtos" (click)="open($event, 'produtos')">Produtos</a>
       <a href="#projeto" (click)="open($event, 'projeto')">Projeto</a>
       <a href="#contato" (click)="open($event, 'contato')">Contato</a>
       <button type="button" class="motion" [class.off]="!motion.on()" (click)="motion.toggle()"
@@ -21,6 +26,8 @@ import { Motion } from '../motion/motion';
   styleUrl: './nav.css',
 })
 export class Nav {
+  /** Units in the cart. */
+  readonly count = input.required<number>();
   readonly go = output<string>();
   readonly motion = inject(Motion);
 

@@ -27,9 +27,27 @@ a:hover {
   color: var(--red);
 }
 
+.cart {
+  gap: 0.3rem;
+  margin-right: 0.25rem;
+  padding-left: 0;
+  font-size: 1.25rem;
+}
+
+.count {
+  min-width: 1.6rem;
+  padding: 0 0.4rem;
+  border-radius: 1rem;
+  background: var(--red);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.6rem;
+  text-align: center;
+}
+
 .brand {
   margin-right: auto;
-  padding-left: 0;
   font-weight: 700;
 }
 
@@ -69,11 +87,33 @@ a:hover {
 @media (max-width: 480px) {
   /* The hero right below already names the store */
   .brand {
-    font-size: 0;
-    gap: 0;
+    display: none;
   }
 
-  .brand i {
-    font-size: 1.25rem;
+  .cart {
+    margin-right: auto;
+  }
+}
+
+@media (max-width: 389px) {
+  nav {
+    gap: 0;
+    font-size: 0.875rem;
+  }
+
+  a {
+    padding-inline: 0.3rem;
+  }
+
+  .motion {
+    margin-left: 0.25rem;
+    padding-inline: 0.8rem;
+  }
+}
+
+@media (max-width: 339px) {
+  /* The footer is one scroll away, and there is no room for every link */
+  a[href='#contato'] {
+    display: none;
   }
 }
